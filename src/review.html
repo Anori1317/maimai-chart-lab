@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>谱面配置复核</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;background:#10141f;color:#eff3fd;font:16px/1.65 "Microsoft YaHei",sans-serif;padding:24px}
+header{position:sticky;top:0;background:#10141ff5;padding:10px 0;z-index:1}audio{width:100%}label,small,summary{color:#a7c6df}
+h1{margin-bottom:0}h2{font-size:18px;margin:0}article{padding:20px;border:1px solid #343e55;background:#1a2131;border-radius:12px;margin:16px 0}
+button,select,input{font:inherit;color:inherit;background:#25344c;border:1px solid #53637c;border-radius:7px;padding:5px 10px;margin:4px}
+button,summary{cursor:pointer}button:hover,button:focus{border-color:#72ead1}article>button{float:right;background:#94eed7;color:#0e2831;font-weight:bold}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c4ddfe;font-size:14px}strong{color:#94eed7}details{margin-top:10px}
+@media(max-width:600px){body{padding:12px}header{position:static}article>button{float:none}}
+</style>
+<h1 id="name"></h1><div id="stats"></div>
+<header>
+<audio id="player" controls preload="metadata"></audio>
+<label>配置 <select id="kind"><option value="">全部</option></select></label>
+<label><input type="checkbox" id="loop">循环片段</label>
+<label>速度<select id="speed"><option>1</option><option>0.75</option><option>0.5</option></select></label>
+<small id="state"></small>
+</header>
+<details id="picker"><summary>音频未加载或已移动？选择本地音频</summary><input type="file" id="file" accept="audio/*"></details>
+<p>点击试听含前后各 0.6 秒。下方为规则候选，手序需要实打复核。时间均为谱面秒数。</p>
+<main id="list"></main>
+<details><summary>全谱非空格与原谱行号</summary><pre id="all"></pre></details>
+<script>
+const {summary,matches,points,audio}=/*DATA*/
+const $=id=>document.getElementById(id)
+const labels={theme:'主题复现',roll:'绝赞滚奏',holdTouch:'长押与触摸',arcTouch:'长轨迹与触摸',delayed:'长等待',waitRun:'同键变等待'}
+const fmt=t=>t.toFixed(3)
+const line=p=>fmt(p.sec)+' s　行 '+p.line+' · 格 '+p.grid+'　'+p.note
+$('name').textContent=summary.meta.title+'　'+({5:'MASTER',6:'Re:MASTER'}[summary.meta.slot]||summary.meta.slot)
+const n=summary.counts
+$('stats').textContent=n.points+' 个非空时刻　'+n.starCells+' 个含星格　'+n.heads+' 个星头　'+n.branches+' 条分支　'+matches.length+' 个候选片段'
+const player=$('player')
+let range,localURL
+player.onerror=()=>{$('picker').open=true;$('state').textContent='请选择本地音频'}
+player.onloadedmetadata=()=>{$('state').textContent='音频已加载'}
+if(audio)player.src=audio
+else $('picker').open=true
+$('file').onchange=e=>{
+  const f=e.target.files[0]
+  if(!f)return
+  if(localURL)URL.revokeObjectURL(localURL)
+  range=null
+  player.src=localURL=URL.createObjectURL(f)
+}
+$('speed').onchange=()=>{player.playbackRate=Number($('speed').value)}
+async function play(a,b){
+  if(!player.src||player.error){$('picker').open=true;return}
+  range=[Math.max(0,a-0.6),b+0.6]
+  try{
+    player.currentTime=range[0]
+    player.playbackRate=Number($('speed').value)
+    await player.play()
+    $('state').textContent=fmt(a)+' – '+fmt(b)+' s'
+  }catch{$('state').textContent='请重新选择音频后播放';$('picker').open=true}
+}
+player.ontimeupdate=()=>{
+  if(!range||player.currentTime<range[1])return
+  if($('loop').checked)player.currentTime=range[0]
+  else{player.pause();range=null}
+}
+function add(parent,tag,text){
+  const el=document.createElement(tag)
+  el.textContent=text
+  parent.append(el)
+  return el
+}
+function describe(m){
+  const e=m.evidence
+  switch(m.kind){
+    case 'theme':return '对照 '+fmt(e.reference[0].sec)+' s　新增 '+(e.added.map(p=>p.note).join(' · ')||'无')
+    case 'roll':return e.groups.map(g=>g.keys.join('→')).join('　/　')
+    case 'holdTouch':return e.pairs.length+' 组同格，其中双触摸 '+e.multiTouch.length+' 组'
+    case 'waitRun':return e.heads.map(h=>fmt(h.at)+' → '+h.branches.map(b=>fmt(b.start)).join(' / ')).join('　')
+    case 'arcTouch':return e.touches.length+' 个触摸时刻　'+(e.hands.options||[]).map(o=>o.order).join(' · ')+'　'+e.hands.pending
+    case 'delayed':return '启动 '+fmt(e.branch.start)+'　星尾 '+fmt(e.branch.end)+'　启动附近长押释放 '+e.launchHolds.map(h=>fmt(h.release)).join('、')
+  }
+}
+for(const k of new Set(matches.map(m=>m.kind)))add($('kind'),'option',labels[k]).value=k
+function render(){
+  $('list').replaceChildren()
+  for(const m of matches.filter(m=>!$('kind').value||m.kind===$('kind').value)){
+    const card=add($('list'),'article','')
+    add(card,'button','▶ 试听').onclick=()=>play(m.from,m.to)
+    add(card,'h2',labels[m.kind]+'　'+fmt(m.from)+' – '+fmt(m.to)+' s')
+    add(card,'small','原谱行 '+m.line+'–'+m.lastLine+'　格 '+m.grid+'–'+m.lastGrid)
+    add(card,'p',m.reason)
+    add(card,'strong',describe(m))
+    if(m.kind==='theme'){
+      const r=m.evidence.reference
+      add(card,'button','试听首次主题').onclick=()=>play(r[0].sec,r[2].sec)
+    }
+    const detail=add(card,'details','')
+    add(detail,'summary','查看前后文、原谱与时间证据')
+    const inside=points.filter(p=>p.grid>=m.grid && p.grid<=m.lastGrid)
+    add(detail,'pre',[m.prior,...inside,m.next].filter(Boolean).map(line).join('\n'))
+    add(detail,'pre',JSON.stringify(m,(k,v)=>typeof v==='number'?+v.toFixed(6):v,2))
+  }
+}
+$('kind').onchange=render
+$('all').textContent=points.map(line).join('\n')
+render()
+</script>
+</html>

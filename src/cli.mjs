@@ -1,0 +1,24 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import {parseChart,stats} from './timeline.mjs'
+import {analyze} from './patterns.mjs'
+
+const [source, destination, slot='5']=process.argv.slice(2)
+if (!source || !destination) throw new Error('用法：node src/cli.mjs <maidata.txt> <新目录> [难度槽]')
+const chart=parseChart(fs.readFileSync(source,'utf8'),Number(slot))
+const matches=analyze(chart)
+const summary={meta:chart.meta,counts:stats(chart),changes:chart.changes,patterns:matches.length}
+const folder=path.resolve(destination)
+const names=['summary.json','points.jsonl','patterns.jsonl','review.html']
+if (names.some(name=>fs.existsSync(path.join(folder,name))))
+  throw new Error('目录已有分析文件，请改用新目录，避免覆盖')
+const rows=items=>items.map(x=>JSON.stringify(x)).join('\n')+(items.length?'\n':'')
+const track=path.join(path.dirname(path.resolve(source)),'track.mp3')
+const rel=path.relative(folder,track)
+const audio=fs.existsSync(track)&&!path.isAbsolute(rel)?rel.split(path.sep).map(encodeURIComponent).join('/'):''
+const data=JSON.stringify({summary,matches,points:chart.points,audio}).replaceAll('<','\\u003c')
+const html=fs.readFileSync(new URL('./review.html',import.meta.url),'utf8').replace('/*DATA*/',()=>data)
+fs.mkdirSync(folder,{recursive:true})
+const contents=[JSON.stringify(summary,null,2),rows(chart.points),rows(matches.map(m=>({meta:chart.meta,...m}))),html]
+names.forEach((name,i)=>fs.writeFileSync(path.join(folder,name),contents[i],{flag:'wx'}))
+console.log(JSON.stringify(summary,null,2))
