@@ -31,7 +31,7 @@ td,th{padding:6px;text-align:left;border-bottom:1px solid #344154}th{color:#a7c6
 <script>
 const {summary,matches,points,audio}=/*DATA*/
 const $=id=>document.getElementById(id)
-const labels={theme:'主题复现',roll:'绝赞滚奏',tapTrill:'邻键往返',tapSweep:'同向绕键',holdTouch:'长押与触摸',arcTouch:'长轨迹与触摸',delayed:'长等待',waitRun:'同键变等待'}
+const labels={theme:'主题复现',roll:'绝赞滚奏',accentCycle:'双押绝赞交替',tapTrill:'邻键往返',tapSweep:'同向绕键',holdTouch:'长押与触摸',arcTouch:'长轨迹与触摸',delayed:'长等待',waitRun:'同键变等待'}
 const fmt=t=>t.toFixed(3)
 const line=p=>fmt(p.sec)+' s　行 '+p.line+' · 格 '+p.grid+'　'+p.note
 $('name').textContent=summary.meta.title+'　'+({5:'MASTER',6:'Re:MASTER'}[summary.meta.slot]||summary.meta.slot)
@@ -77,8 +77,9 @@ function describe(m){
   switch(m.kind){
     case 'theme':return '对照 '+fmt(e.reference[0].sec)+' s　新增 '+(e.added.map(p=>p.note).join(' · ')||'无')
     case 'roll':return e.groups.map(g=>g.keys.join('→')).join('　/　')
+    case 'accentCycle':
     case 'tapTrill':
-    case 'tapSweep':return e.cells.map(c=>c.keys.join('+')).join(' → ')+'　间隔 '+(e.interval*1000).toFixed(1)+' ms　原串格 '+e.block.join('–')
+    case 'tapSweep':return e.cells.map(c=>c.keys.map(k=>k+(c.breaks.includes(k)?'b':'')).join('+')).join(' → ')+'　间隔 '+(e.interval*1000).toFixed(1)+' ms　原串格 '+e.block.join('–')+'　首次绝赞格 '+e.firstBreak
     case 'holdTouch':return e.pairs.length+' 组同格，其中双触摸 '+e.multiTouch.length+' 组'
     case 'waitRun':return e.heads.map(h=>fmt(h.at)+' → '+h.branches.map(b=>fmt(b.start)).join(' / ')).join('　')
     case 'arcTouch':return e.touches.length+' 个触摸时刻　'+e.touches.map(t=>t.note).join(' → ')

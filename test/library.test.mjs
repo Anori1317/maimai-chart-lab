@@ -5,10 +5,11 @@ import path from 'node:path'
 import { parseChart } from '../src/timeline.mjs'
 import { analyze } from '../src/patterns.mjs'
 
-// Former V2 blind songs are now regression inputs. Never open the next hold-out here.
+// Former V2 and V3 blind songs are now regression inputs.
 const charts=process.env.CHARTS_DIR
 const index=process.env.EVENTS_JSONL
-const samples=['000825:5','000825:6','011457:5','011663:5','011663:6','011753:5','012025:5']
+const samples=['000812:5','000812:6','000825:5','000825:6','000833:5','000833:6',
+  '011457:5','011663:5','011663:6','011753:5','012025:5']
 const read=file=>fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')
 test('local development charts • exact event comparison and paired difficulties',
   {skip:!charts || !index},()=>{
@@ -38,10 +39,19 @@ test('local development charts • exact event comparison and paired difficultie
     const firstRoll=key=>reports.get(key).find(m=>m.kind==='roll').evidence.groups.map(g=>g.keys.join(''))
     assert.deepEqual(firstRoll('011663:5'),['8765','8765','8765'])
     assert.deepEqual(firstRoll('011663:6'),['8765','7654','6543'])
-    for(const [key,trills,sweeps] of [['011753:5',2,0],['012025:5',2,3]]) {
+    for(const [key,trills,sweeps,mid] of [['011753:5',2,0,0],['012025:5',2,3,6]]) {
       const matches=reports.get(key)
-      assert.equal(matches.filter(m=>m.kind==='tapTrill').length,trills)
-      assert.equal(matches.filter(m=>m.kind==='tapSweep').length,sweeps)
+      // V2 reference covers only blocks starting with an accent.
+      const taps=matches.filter(m=>['tapSweep','tapTrill'].includes(m.kind))
+      const first=taps.filter(m=>m.evidence.firstBreak===m.evidence.block[0])
+      assert.equal(first.filter(m=>m.kind==='tapTrill').length,trills)
+      assert.equal(first.filter(m=>m.kind==='tapSweep').length,sweeps)
+      assert.equal(taps.length-first.length,mid)
       assert.equal(matches.filter(m=>m.kind==='roll').length,0)
+    }
+    for(const [key,n] of [['000812:5',4],['000812:6',8],['000833:5',2],['000833:6',7]]) {
+      const groups=reports.get(key).filter(m=>['tapSweep','tapTrill','accentCycle','roll'].includes(m.kind))
+      assert.equal(groups.length,n,key)
+      for(let i=1;i<groups.length;i++) assert.ok(groups[i-1].lastGrid<groups[i].grid)
     }
   })
