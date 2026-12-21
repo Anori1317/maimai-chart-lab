@@ -1,5 +1,5 @@
 import { slice } from './timeline.mjs'
-import { planArc, planHolds } from './assign.mjs'
+import { planArc, planHolds, planTaps } from './assign.mjs'
 import { candidates } from './hands.mjs'
 import { tapGroups } from './tap-groups.mjs'
 
@@ -21,8 +21,16 @@ function runs(items, adjacent) {
 
 function rollAt(points, i) {
   const p = points[i]
-  const accent = p.objects.find(h=>h.type==='tap' && h.break)
-  if (!accent || !p.objects.every(h=>h.type==='tap')) return
+  if (!p.objects.every(h=>h.type==='tap') || !p.objects.some(h=>h.break)) return
+  const next=points[i+1], after=points[i+2]
+  if(!after || next.objects.length!==1 || after.objects.length!==1) return
+  // Infer the anchor from the next two steps. Slash order does not indicate
+  // which of several simultaneous breaks continues the run.
+  const key=next.objects[0].key
+  const forward=delta(key,after.objects[0].key)
+  if(Math.abs(forward)!==1) return
+  const accent=p.objects.find(h=>h.break && delta(h.key,key)===forward)
+  if(!accent) return
   const keys = [accent.key]
   let direction
   for (let j=i+1; j<points.length; j++) {
@@ -33,7 +41,23 @@ function rollAt(points, i) {
     direction = step
     keys.push(h.key)
   }
-  if (keys.length>=3) return { i, beat:p.beat, grid:p.grid, at:p.sec, keys, direction }
+  if (keys.length>=3) return { i, beat:p.beat, grid:p.grid, at:p.sec, keys, direction,
+    onset:p.objects.map(o=>o.raw),lastGrid:points[i+keys.length-1].grid }
+}
+
+// Keep periodic accents as a second description of the same phrase.
+// A possible closing accent does not extend the primary roll automatically.
+function alternatingAccents(ps,group,end) {
+  if(group.length<3) return
+  const period=group[1].at-group[0].at
+  const marks=group.map(g=>ps[g.i])
+  const tail=ps[end+1]
+  if(tail && close(tail.sec-marks.at(-1).sec,period) &&
+     tail.objects.every(o=>o.type==='tap' && o.break)) marks.push(tail)
+  if(marks.length<4 || !marks.every((p,i)=>p.objects.every(o=>o.break) &&
+    [1,2].includes(p.objects.length) && (!i || (close(p.sec-marks[i-1].sec,period) &&
+      p.objects.length!==marks[i-1].objects.length)))) return
+  return {period,marks:marks.map(compact)}
 }
 
 // Compare repeated star anchors while allowing extra non-star events in the gaps.
@@ -54,6 +78,18 @@ function themes(points, emit) {
       '连续三组星格的原始物件和相对拍位相同，比较间隙新增物件。',
       {reference:first.map(x=>compact(x.p)),anchors:triplet.map(x=>compact(x.p)),added:added.map(compact)})
   }
+}
+
+// Manual inspection stays outside the automatic predictions and their scores.
+export function inspectTaps(chart,range) {
+  if(!/^\d+-\d+$/.test(range)) throw Error('点按范围请按起格-止格填写')
+  const [grid,lastGrid]=range.split('-').map(Number)
+  const ps=chart.points
+  const i=ps.findIndex(p=>p.grid===grid),j=ps.findIndex(p=>p.grid===lastGrid)
+  if(i<0||j<i) throw Error('起止格须为按时间先后排列的非空格')
+  const cells=ps.slice(i,j+1)
+  return {grid,lastGrid,from:ps[i].sec,to:ps[j].sec+240/(ps[j].bpm*ps[j].div),
+    count:cells.length,objects:cells.reduce((n,p)=>n+p.objects.length,0),hands:planTaps(chart,i,j)}
 }
 
 export function analyze(chart) {
@@ -121,7 +157,8 @@ export function analyze(chart) {
     const end=last.i+last.keys.length-1
     for(let k=group[0].i;k<=end;k++) occupied.add(k)
     emit('roll',group[0].i,end,
-      '绝赞起组，后接至少两个相邻同向点按，组间没有额外物件。',{groups:group})
+      '绝赞起组，后接至少两个相邻同向点按，组间没有额外物件。',
+      {groups:group,alternation:alternatingAccents(ps,group,end),hands:planTaps(chart,group[0].i,end)})
   }
   for (const group of runs(pairs,(a,b)=>ps[b].beat-ps[a].beat<=4+1e-7 &&
     !ps.slice(a,b+1).some(hasStar))) {
@@ -132,6 +169,7 @@ export function analyze(chart) {
         hands:planHolds(chart,group[0],group.at(-1))})
   }
   themes(ps,emit)
-  tapGroups(ps,occupied,emit)
+  tapGroups(ps,occupied,(kind,i,j,reason,evidence)=>
+    emit(kind,i,j,reason,{...evidence,hands:planTaps(chart,i,j)}))
   return out.sort((a,b)=>a.from-b.from)
 }

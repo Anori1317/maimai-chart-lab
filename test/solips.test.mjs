@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {parseChart,stats,activeAt} from '../src/timeline.mjs'
-import {analyze} from '../src/patterns.mjs'
+import {analyze,inspectTaps} from '../src/patterns.mjs'
 
 const file=process.env.SOLIPS_CHART, ref=process.env.SOLIPS_INDEX
 const read=f=>fs.readFileSync(f,'utf8')
@@ -21,6 +21,14 @@ test('sølips MASTER • lifecycle and six regression cases',{skip:!file},()=>{
   const rolls=patterns.filter(x=>x.kind==='roll' && x.from>=57.889 && x.from<65.126)
   assert.equal(rolls.length,6)
   assert.equal(rolls.flatMap(x=>x.evidence.groups).length,18)
+  const focus=inspectTaps(c,'336-463')
+  assert.deepEqual([focus.count,focus.objects],[97,106])
+  assert.deepEqual(focus.hands.excluded,[334])
+  assert.equal(focus.hands.options.length,3)
+  for(const o of focus.hands.options) {
+    assert.equal(o.byGrid.length,97)
+    assert.equal(o.order.length,106)
+  }
   for (const [lo,hi,n] of [[43,48,97],[93,100,51]]) {
     const ps=c.points.filter(p=>p.measure>=lo && p.measure<=hi)
     assert.equal(ps.length,n)

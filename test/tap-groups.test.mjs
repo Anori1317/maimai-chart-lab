@@ -61,3 +61,33 @@ test('a following motif owns its own onset and keeps the separator distinct',()=
     [['tapSweep',1,4],['accentCycle',5,8]])
   assert.deepEqual(spans('1,2,3,4,5/8,7,6,5,4,1b'),[['tapSweep',1,4],['tapSweep',6,9]])
 })
+test('rotating both keys wraps without assigning the written lanes to hands',()=>{
+  const [m]=patterns('3/7,4/8,1b/5b')
+  assert.equal(m.evidence.parallel,true)
+  assert.equal(m.evidence.direction,1)
+  assert.deepEqual(spans('4b/8,3b/7,2b/6'),[['tapSweep',1,3]])
+  assert.deepEqual(spans('4b/8,3b/7,2b/8'),[])
+  assert.deepEqual(spans('4b/8,{32}3b/7,2b/6'),[])
+})
+test('uniform repeated strikes can shift accent at a key boundary',()=>{
+  const [m]=patterns('2b,2,2,1,1,1,8b,8,8,7,7,7,6b')
+  assert.deepEqual([m.grid,m.lastGrid,m.evidence.strikes],[1,12,3])
+  assert.deepEqual(spans('2b,2,2,1,1,8,8,8,7,7,7'),[])
+  assert.deepEqual(spans('5,6,7,8b'),[['tapSweep',1,4]])
+})
+test('spaced accents require distinct isolated blocks and an identical marked chord',()=>{
+  assert.deepEqual(spans('2b/6,,6/2b,,2b/6'),[['accentRepeat',1,5]])
+  for(const notes of ['2b/6,,6b/2,,2b/6','3b,,3b,,,3b','4b,4b,4b','4b,,4b,,4b,1',
+    '4b,,4b,1,4b','4b,,4b,B3,4b','4b,,4b,,4bx']) assert.deepEqual(spans(notes),[],notes)
+})
+test('roll anchor follows the motif regardless of chord order, keeping both objects',()=>{
+  for(const first of ['7b/3b','3b/7b']){
+    const [m]=patterns(first+',4,5,2b,3,4,1b/5b,6,7,8b')
+    assert.equal(m.kind,'roll')
+    assert.deepEqual(m.evidence.groups[0].keys,['3','4','5'])
+    assert.deepEqual(m.evidence.groups[0].onset,first.split('/'))
+    assert.equal(m.lastGrid,9)
+    assert.deepEqual(m.evidence.alternation.marks.map(t=>t.grid),[1,4,7,10])
+    assert.equal(m.evidence.groups[2].lastGrid,9)
+  }
+})

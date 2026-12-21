@@ -73,18 +73,58 @@ function solve(batches,width=48) {
 }
 
 function toBatch(p,role='core') {
-  return {grid:p.grid,sec:p.sec,jobs:bundles(p,role)}
+  return {grid:p.grid,sec:p.sec,role,jobs:bundles(p,role)}
+}
+
+// Only the most recent job of each hand affects the next transition. Paths
+// reaching the same pair of jobs share all future costs and constraints.
+// Keep three distinct in-window prefixes per state, ignoring duplicate ways
+// to enter/exit. No global beam cutoff for long tap sequences.
+function solveTaps(batches) {
+  let paths=[{last:{},score:0,steps:[],prefix:''}]
+  for(const batch of batches) {
+    if(!batch.jobs) return {pending:'同格任务未能分配，需复核',grid:batch.grid}
+    const states=new Map()
+    for(const p of paths) for(const order of ['LR','RL']) {
+      const next=extend(p,batch,order)
+      if(!next) continue
+      next.prefix=p.prefix+(batch.role==='core'?order.slice(0,batch.jobs.length):'')
+      const key=JSON.stringify([next.last.L?.ids,next.last.R?.ids])
+      if(!states.has(key)) states.set(key,new Map())
+      const group=states.get(key)
+      const previous=group.get(next.prefix)
+      if(!previous || next.score<previous.score) group.set(next.prefix,next)
+    }
+    if(!states.size) return {pending:'候选均与尚未释放的长押冲突，需复核',grid:batch.grid}
+    paths=[...states.values()].flatMap(g=>[...g.values()].sort((a,b)=>a.score-b.score).slice(0,3))
+  }
+  return {paths:paths.sort((a,b)=>a.score-b.score)}
 }
 
 // Seed any carried holds from their original onset. Starting the window with
 // two free hands would introduce impossible solutions.
-export function planHolds(chart,i,j) {
+function planWindow(chart,i,j,taps) {
   const ps=chart.points
   const first=ps[i].sec
   const entering=chart.holds.filter(h=>h.at<first && h.release>first+EPS)
   const prior=ps[i-1], next=ps[j+1]
   const keep=p=>p && !p.objects.some(h=>h.branches)
-  const a=keep(prior)?i-1:i, b=keep(next)?j+1:j
+  let a=keep(prior)?i-1:i, b=keep(next)?j+1:j
+  const excluded=[]
+  if(taps) {
+    // A previous slide can overlap only the optional entry context. Record
+    // the missing approach instead of blocking a whole independent phrase.
+    if(chart.branches.some(x=>x.at<=ps[j].sec+EPS && x.end>=first-EPS))
+      return {pending:'片段内或边界有轨迹，需联合评估'}
+    if(prior && (a===i || chart.branches.some(x=>x.at<first && x.end>=prior.sec-EPS))) {
+      a=i
+      excluded.push(prior.grid)
+    }
+    if(next && (b===j || chart.branches.some(x=>x.at<=next.sec+EPS && x.end>ps[j].sec))) {
+      b=j
+      excluded.push(next.grid)
+    }
+  }
   if(chart.branches.some(x=>x.at<=ps[b].sec && x.end>ps[a].sec+EPS))
     return {pending:'入口或片段内存在未完成轨迹，需联合评估'}
   const carry=chart.holds.filter(h=>h.at<ps[a].sec && h.release>ps[a].sec+EPS)
@@ -94,18 +134,40 @@ export function planHolds(chart,i,j) {
     batches.push(toBatch({...p,objects:carry.filter(h=>h.at===at)},'carry'))
   }
   for(let k=a;k<=b;k++) batches.push(toBatch(ps[k],k<i?'entry':k>j?'exit':'core'))
-  const {paths,...issue}=solve(batches)
+  const {paths,...issue}=taps?solveTaps(batches):solve(batches)
   if(!paths) return issue
   const options=[], seen=new Set()
   for(const {score,steps} of paths) {
     const order=steps.filter(t=>t.role==='core').map(t=>t.hand).join('')
     if(seen.has(order)) continue
-    options.push({score,order,steps})
+    const option={score,order,steps}
+    if(taps) {
+      let offset=0
+      option.byGrid=ps.slice(i,j+1).map(p=>{
+        const hands=order.slice(offset,offset+p.objects.length)
+        offset+=p.objects.length
+        return {grid:p.grid,hands}
+      })
+    }
+    options.push(option)
     seen.add(order)
     if(options.length===3) break
   }
-  return {options,entering:entering.map(h=>h.id),
-    pending:'按释放时刻约束长押。近邻双触按一手两触点估计，实际可达性待复核。'}
+  const note=excluded.length?'相邻格 '+excluded.join('、')+' 涉及轨迹，未估算相应衔接。':''
+  return {options,entering:entering.map(h=>h.id),...(excluded.length?{excluded}:{}),
+    pending:taps?note+'按位移、可用时间与跨侧代价排序。每格按原谱键序列出左右手，双押保留两个动作。未验证实打手法。':
+      '按释放时刻约束长押。近邻双触按一手两触点估计，实际可达性待复核。'}
+}
+
+export function planHolds(chart,i,j) {
+  return planWindow(chart,i,j,false)
+}
+
+export function planTaps(chart,i,j) {
+  if(!chart.points[i] || !chart.points[j] || i>j ||
+    chart.points.slice(i,j+1).some(p=>p.objects.length>2 || p.objects.some(o=>o.type!=='tap')))
+    return {pending:'仅支持每格一至两个纯按键点按'}
+  return planWindow(chart,i,j,true)
 }
 
 // A separate scenario: require the slide origin at nominal launch and the

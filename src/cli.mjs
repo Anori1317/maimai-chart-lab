@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {parseChart,stats} from './timeline.mjs'
-import {analyze} from './patterns.mjs'
+import {analyze,inspectTaps} from './patterns.mjs'
 
-const [source, destination, slot='5']=process.argv.slice(2)
-if (!source || !destination) throw new Error('用法：node src/cli.mjs <maidata.txt> <新目录> [难度槽]')
+const [source, destination, slot='5',range]=process.argv.slice(2)
+if (!source || !destination) throw new Error('用法：node src/cli.mjs <maidata.txt> <新目录> [难度槽] [起格-止格]')
 const chart=parseChart(fs.readFileSync(source,'utf8'),Number(slot))
+const focus=range?inspectTaps(chart,range):null
 const matches=analyze(chart)
 const summary={meta:chart.meta,counts:stats(chart),changes:chart.changes,patterns:matches.length}
 const folder=path.resolve(destination)
@@ -16,7 +17,7 @@ const rows=items=>items.map(x=>JSON.stringify(x)).join('\n')+(items.length?'\n':
 const track=path.join(path.dirname(path.resolve(source)),'track.mp3')
 const rel=path.relative(folder,track)
 const audio=fs.existsSync(track)&&!path.isAbsolute(rel)?rel.split(path.sep).map(encodeURIComponent).join('/'):''
-const data=JSON.stringify({summary,matches,points:chart.points,audio}).replaceAll('<','\\u003c')
+const data=JSON.stringify({summary,matches,points:chart.points,audio,focus}).replaceAll('<','\\u003c')
 const html=fs.readFileSync(new URL('./review.html',import.meta.url),'utf8').replace('/*DATA*/',()=>data)
 fs.mkdirSync(folder,{recursive:true})
 const contents=[JSON.stringify(summary,null,2),rows(chart.points),rows(matches.map(m=>({meta:chart.meta,...m}))),html]
