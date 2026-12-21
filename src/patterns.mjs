@@ -1,6 +1,7 @@
 import { slice } from './timeline.mjs'
 import { planArc, planHolds } from './assign.mjs'
 import { candidates } from './hands.mjs'
+import { tapGroups } from './tap-groups.mjs'
 
 const hasStar = p => p.objects.some(h => h.branches)
 const isTouch = h => h.type === 'touch' || h.type === 'touchHold'
@@ -112,11 +113,14 @@ export function analyze(chart) {
     while (j+1<ps.length && ps[j+1].sec<end) j++
     emit('waitRun',group[0].i,j,'同键连续显式等待，按头和轨迹启动分别排序。',{heads:group},end)
   }
+  const occupied=new Set()
   for (const group of runs(rolls,(a,b)=>b.beat-a.beat<=1+1e-7 &&
     b.i===a.i+a.keys.length)) {
     if (group.length<2) continue
     const last=group.at(-1)
-    emit('roll',group[0].i,last.i+last.keys.length-1,
+    const end=last.i+last.keys.length-1
+    for(let k=group[0].i;k<=end;k++) occupied.add(k)
+    emit('roll',group[0].i,end,
       '绝赞起组，后接至少两个相邻同向点按，组间没有额外物件。',{groups:group})
   }
   for (const group of runs(pairs,(a,b)=>ps[b].beat-ps[a].beat<=4+1e-7 &&
@@ -128,5 +132,6 @@ export function analyze(chart) {
         hands:planHolds(chart,group[0],group.at(-1))})
   }
   themes(ps,emit)
+  tapGroups(ps,occupied,emit)
   return out.sort((a,b)=>a.from-b.from)
 }
