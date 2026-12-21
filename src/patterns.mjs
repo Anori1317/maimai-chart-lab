@@ -1,5 +1,6 @@
 import { slice } from './timeline.mjs'
 import { planArc, planHolds, planTaps } from './assign.mjs'
+import { planMotion } from './arc-motion.mjs'
 import { candidates } from './hands.mjs'
 import { tapGroups } from './tap-groups.mjs'
 import { phrases } from './phrases.mjs'
@@ -93,7 +94,7 @@ export function inspectTaps(chart,range) {
     count:cells.length,objects:cells.reduce((n,p)=>n+p.objects.length,0),hands:planTaps(chart,i,j)}
 }
 
-export function analyze(chart) {
+export function analyze(chart,{extended=true}={}) {
   const ps=chart.points, out=[]
   const endOf=p=>p.sec+240/(p.bpm*p.div)
   function emit(kind,i,j,reason,evidence,to=endOf(ps[j])) {
@@ -141,7 +142,7 @@ export function analyze(chart) {
   for(const {i,j,branch,branches,touches} of sharedArcs.values()) {
     emit('arcTouch',i,j,'长轨迹运动期间或尾点附近出现连续触摸，保留剩余轨迹，不推定持续占手。',
       {branch,branches,touches:touches.map(compact),hands:candidates(chart,branch,touches),
-        endpoints:planArc(chart,branch,touches)},branch.end)
+        endpoints:planArc(chart,branch,touches),motion:planMotion(chart,branch,touches)},branch.end)
   }
   for (const group of runs(explicit,(a,b)=>a.key===b.key && b.i===a.i+1 && b.beat-a.beat<=1)) {
     if (group.length<2) continue
@@ -173,13 +174,14 @@ export function analyze(chart) {
   tapGroups(ps,occupied,(kind,i,j,reason,evidence)=>
     emit(kind,i,j,reason,{...evidence,hands:planTaps(chart,i,j)}))
   const reasons={
+    repeatedUnits:'至少三组等长、等时的绝赞起组。组内同键连击、两键重复或双押后连击，允许各组换位。',
     anchors:'多个绝赞引入的同向点按段相接。允许间隔随分音和速度变化，保留每段的方向与重复次数。',
     metrical:'连续绕键和重复短型占用相同数量的等时点按，按这些等长单元分组。',
     alternatingPair:'两个非相邻绝赞键按相同间隔周期重复。',
     repeatedCell:'绝赞在相同键位连续重复，键位改变后再次连续重复。',
     sweep:'连续绝赞单键等时同向绕行。'
   }
-  for(const {i,j,type,groups,width,direction} of phrases(ps)){
+  for(const {i,j,type,groups,width,direction} of phrases(ps,{extended})){
     const a=ps[i].grid,b=ps[j].grid
     const local=out.filter(m=>['tapSweep','tapTrill','roll','accentCycle','accentRepeat'].includes(m.kind) &&
       m.grid<=b && a<=m.lastGrid)

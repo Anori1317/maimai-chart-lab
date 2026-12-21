@@ -15,6 +15,22 @@ test('a regular repeated phrase owns every cell without counting local windows a
   const bad=[p,q,p,q].join(',').replace('7,6,5,4,7,6','7,6,5,4,2,6')
   assert.ok(!mains(bad).some(r=>r.source==='tapPhrase'))
 })
+test('transposed units preserve parent boundaries inside a longer stream',()=>{
+  const body='6,3b,3,3,8b,8,8,6b,6,6,1b,2'
+  const rows=inspect(body)
+  assert.deepEqual(rows.map(r=>[r.kind,r.grid,r.lastGrid]),[
+    ['roll',2,10],['singleCell',2,4],['singleCell',5,7],['singleCell',8,10]])
+  assert.equal(analyze(chart(body),{extended:false}).some(m=>m.kind==='tapPhrase'),false)
+  for(const bad of [body.replace('6b,6','6b,B6'),body.replace('8b,8','8b,,8'),body.replace('1b','1'),
+    body.replace('8b,8','8b,7'),body.replace('8b','{32}8b')])
+    assert.equal(mains(bad).some(r=>r.source==='tapPhrase'),false)
+})
+test('accent-led pairs and chords require consistent widths and circular intervals',()=>{
+  for(const body of ['7b,1,7,1,2b,4,2,4,5b,7,5,7','1b/7b,4,4,3b/5b,2,2,1b/3b,8,8']){
+    assert.deepEqual(inspect(body).map(r=>r.kind),['roll','motif','motif','motif'])
+    assert.equal(mains(body.replace('7b','6b')).some(r=>r.source==='tapPhrase'),false)
+  }
+})
 test('each anchor must introduce a valid sweep, empty grid gaps can change length',()=>{
   const line='2b,3,4,5,7b,,6,,5,,4,,8b,1,2,3'
   const rows=inspect(line)

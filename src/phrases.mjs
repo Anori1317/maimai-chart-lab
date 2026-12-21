@@ -91,7 +91,50 @@ function markedRuns(a) {
     return {type:'repeatedCell',groups:runs.map(r=>range(r.cells,'singleCell',{repeats:r.cells.length}))}
 }
 
-export function phrases(ps) {
+// A repeating unit may end inside a longer tap stream. Infer its width from
+// successive accents and require three complete, equally spaced units.
+function repeatedUnits(ps,i) {
+  const first=ps[i]
+  if(!pure(first)||!accent(first)) return
+  let width=1
+  while(i+width<ps.length && pure(ps[i+width]) && !accent(ps[i+width])) width++
+  if(width<3 || i+3*width>ps.length) return
+  const dt=ps[i+1].sec-first.sec
+  if(dt>0.2+1e-7) return
+  let style
+  const groups=[]
+  for(let k=i;k+width<=ps.length;k+=width){
+    const unit=ps.slice(k,k+width)
+    if(!unit[0].objects.every(o=>o.break) || unit.slice(1).some(accent) ||
+      unit.some((p,n)=>!pure(p) || p.grid!==first.grid+k-i+n ||
+        !same(p.sec-first.sec,(k-i+n)*dt) ||
+        (k+n>i && p.beat-ps[k+n-1].beat>0.5+1e-7))) break
+    const keys=unit.map(key)
+    let shape,details
+    if(keys[0] && keys.every(x=>x===keys[0])){
+      shape='jack'
+      details=range(unit,'singleCell',{repeats:width})
+    } else if(keys.every(Boolean) && width%2===0 && keys[0]!==keys[1] &&
+      keys.every((x,n)=>x===keys[n%2])){
+      const distance=Math.abs(keys[1]-keys[0])
+      shape='pair'+Math.min(distance,8-distance)
+      details=range(unit,'motif',{period:2,repeats:width/2})
+    } else if(unit[0].objects.length===2 && keys[1] && keys.slice(1).every(x=>x===keys[1])){
+      const distance=Math.abs(+unit[0].objects[0].key-Number(unit[0].objects[1].key))
+      shape='chord'+Math.min(distance,8-distance)
+      details=range(unit,'motif',{onset:unit[0].objects.map(o=>o.key),repeatedKey:keys[1]})
+    } else break
+    if(style && style!==shape) break
+    style=shape
+    groups.push(details)
+  }
+  if(groups.length<3) return
+  const j=i+groups.length*width-1,next=ps[j+1]
+  if(next && pure(next) && !accent(next) && next.grid===ps[j].grid+1 && same(next.sec-ps[j].sec,dt)) return
+  return {i,j,type:'repeatedUnits',groups,width}
+}
+
+export function phrases(ps,{extended=true}={}) {
   const results=[]
   for(let i=0;i<ps.length;){
     if(!pure(ps[i])) {i++;continue}
@@ -104,6 +147,12 @@ export function phrases(ps) {
       if(candidate) results.push({i,j,...candidate})
     }
     i=j+1
+  }
+  if(extended) for(let i=0;i<ps.length;i++){
+    const candidate=repeatedUnits(ps,i)
+    if(!candidate || results.some(r=>r.i<=candidate.j && r.j>=i)) continue
+    results.push(candidate)
+    i=candidate.j
   }
   return results
 }
