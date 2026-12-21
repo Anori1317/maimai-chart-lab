@@ -19,6 +19,12 @@ td,th{padding:6px;text-align:left;border-bottom:1px solid #344154}th{color:#a7c6
 .strip button{display:flex;flex-direction:column;min-width:49px;margin:0;padding:3px 6px;align-items:center}
 .strip small{font-size:11px}.strip span{font-size:14px;font-weight:600}
 .left{color:#80e7d3}.right{color:#ffbc83}.strip button:hover{background:#284860}
+#layers{padding:15px 18px;margin-bottom:16px;background:#101e2b;border:1px solid #2b4559;border-radius:12px}
+#layers summary{color:#98e9da;font-weight:600}
+#layers button[aria-pressed=true]{color:#132131;background:#94eed7}
+#layers .part td:first-child{padding-left:24px;color:#ffbc83}
+#layers .accent{background:#352c40}
+#layers tr:hover{background:#233c53}
 </style>
 <h1 id="name"></h1><div id="stats"></div>
 <header>
@@ -31,13 +37,18 @@ td,th{padding:6px;text-align:left;border-bottom:1px solid #344154}th{color:#a7c6
 <details id="picker"><summary>音频未加载或已移动？选择本地音频</summary><input type="file" id="file" accept="audio/*"></details>
 <p>点击试听含前后各 0.6 秒。下方为规则候选，手序需要实打复核。时间均为谱面秒数。</p>
 <section id="focus"></section>
+<details id="layers"><summary id="layer-title"></summary>
+<p>子组列出所属主组。重音可以延续到主组之后。三层分别计数。点击格号试听对应范围。</p>
+<div id="layer-tabs"></div><div class="scroll"><table id="layer-table"></table></div>
+</details>
 <main id="list"></main>
 <details><summary>全谱非空格与原谱行号</summary><pre id="all"></pre></details>
 <script>
-const {summary,matches,points,audio,focus}=/*DATA*/
+const {summary,matches,points,audio,focus,layers}=/*DATA*/
 const byGrid=new Map(points.map(p=>[p.grid,p]))
 const $=id=>document.getElementById(id)
 const labels={theme:'主题复现',roll:'绝赞滚奏',accentCycle:'双押绝赞交替',accentRepeat:'跨空格绝赞重复',tapTrill:'邻键往返',tapSweep:'同向绕键',holdTouch:'长押与触摸',arcTouch:'长轨迹与触摸',delayed:'长等待',waitRun:'同键变等待'}
+Object.assign(labels,{tapPhrase:'重复点按组合',motif:'重复短型'})
 const fmt=t=>t.toFixed(3)
 const line=p=>fmt(p.sec)+' s　行 '+p.line+' · 格 '+p.grid+'　'+p.note
 $('name').textContent=summary.meta.title+'　'+({5:'MASTER',6:'Re:MASTER'}[summary.meta.slot]||summary.meta.slot)
@@ -81,6 +92,9 @@ function add(parent,tag,text){
 function describe(m){
   const e=m.evidence
   switch(m.kind){
+    case 'tapPhrase':return e.groups.map(g=>'格 '+g.grid+'–'+g.lastGrid+' '+
+      (g.direction===1?'顺时针':g.direction===-1?'逆时针':g.kind==='singleCell'?'同格重复':'重复短型')+
+      (g.repeats>1?' × '+g.repeats:'')).join('　/　')
     case 'theme':return '对照 '+fmt(e.reference[0].sec)+' s　新增 '+(e.added.map(p=>p.note).join(' · ')||'无')
     case 'roll':return e.groups.map(g=>'格 '+g.grid+'–'+g.lastGrid+'　'+
       [g.onset.join('+'),...g.keys.slice(1)].join('→')).join('　/　')
@@ -163,6 +177,42 @@ function showHands(card,title,plan){
   chosen.onchange=draw
   draw()
 }
+function layerIndex(){
+  if(!layers.length){$('layers').hidden=true;return}
+  const names={main:'主组',part:'子组',accent:'重音'}
+  const labelsByKind={...labels,singleCell:'重复单格',alternating:'单双绝赞交替'}
+  const counts=summary.countsByLayer
+  $('layer-title').textContent='点按分层　'+Object.keys(names).map(k=>names[k]+' '+counts[k]).join('　·　')
+  const buttons=[]
+  for(const key of ['all','main','part','accent']){
+    const button=add($('layer-tabs'),'button',names[key]||'全部层级')
+    button.onclick=()=>{
+      for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+      const table=$('layer-table')
+      table.replaceChildren()
+      const tr=add(table,'tr','')
+      for(const col of ['层级','类型','格号 · 试听','首音 / 秒','所属或相交主组','绝赞格号','原谱行'])add(tr,'th',col)
+      const range=r=>r.grid===r.lastGrid?String(r.grid):r.grid+'–'+r.lastGrid
+      const shown=layers.filter(r=>key==='all'||key===r.layer)
+      for(const r of shown){
+        const row=add(table,'tr','')
+        row.className=r.layer
+        add(row,'td',names[r.layer])
+        add(row,'td',labelsByKind[r.source||r.kind])
+        add(add(row,'td',''),'button','▶ '+range(r)).onclick=()=>play(r.from,r.to)
+        add(row,'td',fmt(r.from))
+        add(row,'td',r.layer==='part'?r.parentGrid+'–'+r.parentLastGrid:
+          r.related?.map(pair=>pair.join('–')).join('、')||'—')
+        add(row,'td',r.accents.join(' · ')||'—')
+        add(row,'td',r.line===r.lastLine?String(r.line):r.line+'–'+r.lastLine)
+      }
+      if(!shown.length)add(add(table,'tr',''),'td','该层无候选').colSpan=7
+    }
+    buttons.push(button)
+  }
+  buttons[0].onclick()
+}
+layerIndex()
 if(focus){
   const card=add($('focus'),'article','')
   add(card,'button','▶ 试听整段').onclick=()=>play(focus.from,focus.to)
@@ -190,7 +240,7 @@ function render(){
       showHands(card,'假设 B · 再加入轨迹启动和星尾',m.evidence.endpoints)
     }
     if(m.kind==='holdTouch')showHands(card,'长押释放与触摸分工',m.evidence.hands)
-    if(['roll','tapTrill','tapSweep','accentCycle','accentRepeat'].includes(m.kind))
+    if(['roll','tapPhrase','tapTrill','tapSweep','accentCycle','accentRepeat'].includes(m.kind))
       showHands(card,'点按候选手序 · L 左手 / R 右手',m.evidence.hands)
     if(m.kind==='theme'){
       const r=m.evidence.reference

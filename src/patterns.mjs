@@ -2,6 +2,7 @@ import { slice } from './timeline.mjs'
 import { planArc, planHolds, planTaps } from './assign.mjs'
 import { candidates } from './hands.mjs'
 import { tapGroups } from './tap-groups.mjs'
+import { phrases } from './phrases.mjs'
 
 const hasStar = p => p.objects.some(h => h.branches)
 const isTouch = h => h.type === 'touch' || h.type === 'touchHold'
@@ -171,5 +172,26 @@ export function analyze(chart) {
   themes(ps,emit)
   tapGroups(ps,occupied,(kind,i,j,reason,evidence)=>
     emit(kind,i,j,reason,{...evidence,hands:planTaps(chart,i,j)}))
+  const reasons={
+    anchors:'多个绝赞引入的同向点按段相接。允许间隔随分音和速度变化，保留每段的方向与重复次数。',
+    metrical:'连续绕键和重复短型占用相同数量的等时点按，按这些等长单元分组。',
+    alternatingPair:'两个非相邻绝赞键按相同间隔周期重复。',
+    repeatedCell:'绝赞在相同键位连续重复，键位改变后再次连续重复。',
+    sweep:'连续绝赞单键等时同向绕行。'
+  }
+  for(const {i,j,type,groups,width,direction} of phrases(ps)){
+    const a=ps[i].grid,b=ps[j].grid
+    const local=out.filter(m=>['tapSweep','tapTrill','roll','accentCycle','accentRepeat'].includes(m.kind) &&
+      m.grid<=b && a<=m.lastGrid)
+    // Never silently truncate an established group at a phrase boundary.
+    if(local.some(m=>m.grid<a || m.lastGrid>b || (m.grid===a && m.lastGrid===b))) continue
+    const evidence={type,groups,width,direction,hands:planTaps(chart,i,j),
+      local:local.map(({kind,grid,lastGrid})=>({kind,grid,lastGrid}))}
+    for(const m of local) out.splice(out.indexOf(m),1)
+    if(type==='sweep') {
+      const cells=ps.slice(i,j+1).map(p=>({grid:p.grid,sec:p.sec,keys:[p.objects[0].key],breaks:[p.objects[0].key]}))
+      emit('tapSweep',i,j,reasons[type],{...evidence,cells,block:[a,b],firstBreak:a,interval:ps[i+1].sec-ps[i].sec})
+    } else emit('tapPhrase',i,j,reasons[type],evidence)
+  }
   return out.sort((a,b)=>a.from-b.from)
 }

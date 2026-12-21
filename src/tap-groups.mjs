@@ -66,8 +66,8 @@ function chordCycle(ps,i,limit,occupied) {
   if(k-i>=4) return {last:k-1,interval,cycle:2}
 }
 
-// Require four independently timed single taps. On a sweep, a chord can
-// cover adjacent positions at one instant, never two successive timestamps.
+// Require four timed cells. A terminal chord can complete three singles;
+// an interior chord never substitutes for two timestamps.
 function extend(ps,i,limit,trill,occupied) {
   const a=single(ps[i]), b=single(ps[i+1])
   if (!a || !b || occupied.has(i) || occupied.has(i+1) || ps[i+1].objects[0].break) return
@@ -101,7 +101,34 @@ function extend(ps,i,limit,trill,occupied) {
     }
     last=k
   }
-  if(singles>=4) return {last,interval,direction:trill ? undefined : direction}
+  const closingPair=singles===3 && last===limit && last===i+3 &&
+    ps[last].objects.length===2 && accent(ps[last])
+  if(singles>=4 || closingPair) return {last,interval,direction:trill ? undefined : direction}
+}
+
+// Three taps are usually too little evidence. Require a separate occurrence
+// with the same direction, accent placement and beat spacing in this chart.
+function shortSweeps(ps,occupied){
+  const repeats=new Map(),matched=new Map()
+  const linked=i=>ps[i]&&ps[i+1]&&pure(ps[i])&&pure(ps[i+1])&&ps[i].grid+1===ps[i+1].grid
+  for(let i=0;i+2<ps.length;i++){
+    if(linked(i-1)||!linked(i)||!linked(i+1)||linked(i+2)) continue
+    const cells=ps.slice(i,i+3)
+    if(cells.some((p,k)=>!single(p)||occupied.has(i+k)) || !cells.some(accent)) continue
+    const [a,b,c]=cells.map(single)
+    const direction=[1,-1].find(d=>step(a,d)===b&&step(b,d)===c)
+    const interval=cells[1].sec-cells[0].sec,beat=cells[1].beat-cells[0].beat
+    if(!direction || !sameTime(beat,cells[2].beat-cells[1].beat) ||
+       !sameTime(interval,cells[2].sec-cells[1].sec)) continue
+    const key=[direction,beat.toFixed(6),...cells.map(accent)].join('/')
+    if(!repeats.has(key)) repeats.set(key,[])
+    repeats.get(key).push({i,interval,direction})
+  }
+  for(const set of repeats.values()) if(set.length>=2){
+    for(const {i,interval,direction} of set) matched.set(i,{interval,direction,last:i+2,
+      counterpart:ps[set[0].i===i?set[1].i:set[0].i].grid})
+  }
+  return matched
 }
 
 // Three or more separated single-cell accents. Require identical objects
@@ -130,6 +157,7 @@ const cell=p=>({grid:p.grid,sec:p.sec,keys:p.objects.map(o=>o.key),
 
 export function tapGroups(ps,occupied,emit) {
   spacedAccents(ps,occupied,emit)
+  const brief=shortSweeps(ps,occupied)
   for(let start=0;start<ps.length;) {
     if(!pure(ps[start])) { start++; continue }
     let end=start
@@ -138,17 +166,18 @@ export function tapGroups(ps,occupied,emit) {
     if(anchor) {
       for(let i=start;i+2<=end;i++) {
         const trill=extend(ps,i,end,true,occupied)
-        const match=trill || extend(ps,i,end,false,occupied) || repeatedSweep(ps,i,end,occupied) ||
+        const match=trill || brief.get(i) || extend(ps,i,end,false,occupied) || repeatedSweep(ps,i,end,occupied) ||
           chordCycle(ps,i,end,occupied) || parallelSweep(ps,i,end,occupied)
         if(!match) continue
-        const {last,interval,direction,strikes,cycle,parallel}=match
+        const {last,interval,direction,strikes,cycle,parallel,counterpart}=match
         const cells=ps.slice(i,last+1).map(cell)
         emit(cycle?'accentCycle':trill?'tapTrill':'tapSweep',i,last,
+          counterpart?'三音短阶梯，格 '+counterpart+' 另有同方向、同拍距和同重音位置的对应段。':
           cycle?'同一组双押等间隔重复，绝赞标记在两个键之间交替。':
           parallel?'双押的两个键同时沿圆周逐格同向推进。':
           trill?'相邻两键等时往返。':strikes?'每键连打 '+strikes+' 次，沿圆周同向推进。':
             '键位沿圆周同向推进。双押按同一时刻保留，未判定手序。',
-          {block:[ps[start].grid,ps[end].grid],firstBreak:anchor.grid,interval,direction,strikes,cycle,parallel,cells})
+          {block:[ps[start].grid,ps[end].grid],firstBreak:anchor.grid,interval,direction,strikes,cycle,parallel,counterpart,cells})
         i=last
       }
     }
