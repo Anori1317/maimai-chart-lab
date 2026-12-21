@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { parseChart } from '../src/timeline.mjs'
+import { analyze } from '../src/patterns.mjs'
+
+// Deliberately limited to development songs. Hold-out songs are never opened.
+const charts=process.env.CHARTS_DIR
+const index=process.env.EVENTS_JSONL
+const samples=['000825:5','000825:6','011457:5','011663:5','011663:6']
+const read=file=>fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')
+test('local development charts • exact event comparison and paired difficulties',
+  {skip:!charts || !index},()=>{
+    const reports=new Map()
+    for(const row of read(index).trim().split(/\r?\n/)){
+      const ref=JSON.parse(row)
+      const key=ref.project.slice(0,6)+':'+ref.slot
+      if(!samples.includes(key)) continue
+      assert.ok(!reports.has(key),'duplicate '+key)
+      assert.equal(ref.timing,true)
+      assert.equal(path.basename(ref.project),ref.project)
+      const c=parseChart(read(path.join(charts,ref.project,'maidata.txt')),Number(ref.slot))
+      assert.equal(c.meta.title,ref.title)
+      assert.equal(c.points.length,ref.points.length,key)
+      for(const [i,p] of c.points.entries()) {
+        const q=ref.points[i]
+        assert.deepEqual([p.note,p.grid,p.div,p.bpm],[q.note,q.grid,q.div,q.bpm],key+' #'+i)
+        assert.ok(Math.abs(p.sec-q.sec)<0.000001,key+' #'+i)
+      }
+      reports.set(key,analyze(c))
+    }
+    assert.deepEqual([...reports.keys()].sort(),samples)
+    const arcs=reports.get('011457:5').filter(m=>m.kind==='arcTouch')
+    assert.equal(arcs.length,4)
+    assert.equal(arcs.at(-1).evidence.branches.length,2)
+    assert.equal(arcs.at(-1).evidence.endpoints.options,undefined)
+    const firstRoll=key=>reports.get(key).find(m=>m.kind==='roll').evidence.groups.map(g=>g.keys.join(''))
+    assert.deepEqual(firstRoll('011663:5'),['8765','8765','8765'])
+    assert.deepEqual(firstRoll('011663:6'),['8765','7654','6543'])
+  })

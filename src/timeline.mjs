@@ -7,10 +7,25 @@ function number(raw, allowZero = false) {
 }
 
 function duration(raw, bpm) {
+  if (raw.startsWith('#')) return number(raw.slice(1),true)
   if (!raw.includes(':')) return number(raw, true)
   const m = /^(\d+):(\d+)$/.exec(raw)
   if (!m) throw new Error('不支持的时值 ' + raw)
   return (240 / bpm) * number(m[2], true) / number(m[1])
+}
+
+// A chained slide has one duration. The input does not tell us how to split
+// it across the intermediate legs, so do not synthesize per-leg timestamps.
+function pathLegs(raw, from) {
+  const leg = /(V[1-8]|pp|qq|[-^<>vpqszw])([1-8])/y
+  const legs=[]
+  while (leg.lastIndex < raw.length) {
+    const m=leg.exec(raw)
+    if (!m) throw new Error('无法识别轨迹路径 ' + raw)
+    legs.push({from, shape:m[1], to:m[2]})
+    from=m[2]
+  }
+  return legs
 }
 
 function slideTime(raw, bpm) {
@@ -38,12 +53,14 @@ function parseObject(raw, id, point) {
   if (!tail) return { ...head, type: touch ? 'touch' : 'tap' }
   if (touch) throw new Error('不支持的触摸 ' + raw)
   const branches = tail.split('*').map((branch, i) => {
-    const m = /^(V[1-8]|pp|qq|[-^<>vpqszw])([1-8])(b?)\[([^\]]+)\](b?)$/.exec(branch)
+    const m = /^([^\[\]b]+)(b?)\[([^\]]+)\](b?)$/.exec(branch)
     if (!m) throw new Error('不支持的轨迹 ' + branch)
-    const timing = slideTime(m[4], point.bpm)
+    const legs = pathLegs(m[1],key)
+    const timing = slideTime(m[3], point.bpm)
     const start = head.at + timing.wait
-    return { id: id + '.' + (i + 1), headId: id, from: key, to: m[2],
-      shape: m[1], break: !!(m[3] || m[5]), raw: branch, at: head.at,
+    return { id: id + '.' + (i + 1), headId: id, from: key, to: legs.at(-1).to,
+      shape: legs.length===1 ? legs[0].shape : 'chain', legs,
+      break: !!(m[2] || m[4]), raw: branch, at: head.at,
       ...timing, start, end: start + timing.move }
   })
   return { ...head, type: 'star', branches }

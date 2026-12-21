@@ -1,4 +1,5 @@
 import { slice } from './timeline.mjs'
+import { planArc, planHolds } from './assign.mjs'
 import { candidates } from './hands.mjs'
 
 const hasStar = p => p.objects.some(h => h.branches)
@@ -65,6 +66,7 @@ export function analyze(chart) {
       incoming,outgoing,reason,evidence})
   }
   const rolls=[], explicit=[], pairs=[]
+  const sharedArcs=new Map()
   for (const [i,p] of ps.entries()) {
     const roll=rollAt(ps,i)
     if (roll) rolls.push(roll)
@@ -82,15 +84,26 @@ export function analyze(chart) {
         // A rounded Simai time may put the final touch a few microseconds outside the interval.
         const nearTail=ps[j+1] && Math.abs(ps[j+1].sec-b.end)<0.001 ? ps[j+1] : undefined
         const touches=inside.concat(nearTail||[]).filter(q=>q.sec>=b.start && q.objects.some(isTouch))
-        if (longMove && touches.length>=2)
-          emit('arcTouch',i,j,'长轨迹运动期间或尾点附近出现连续触摸，保留剩余轨迹，不推定持续占手。',
-            {branch:b,touches:touches.map(compact),hands:candidates(chart,b,touches)}, b.end)
+        if (longMove && touches.length>=2) {
+          // Fold only sibling paths covering the exact same touch sequence.
+          const key=h.id+'@'+touches.map(t=>t.grid).join(',')
+          const previous=sharedArcs.get(key)
+          if(previous) {
+            previous.branches.push(b)
+            if(b.end>previous.branch.end) Object.assign(previous,{branch:b,j})
+          } else sharedArcs.set(key,{i,j,branch:b,branches:[b],touches})
+        }
         if (longWait)
           emit('delayed',i,j,'显式等待至少两秒，分开记录等待期物件与启动附近的长押。',
             {branch:b,waitingGrids:inside.filter(q=>q.sec<b.start-0.001).map(q=>q.grid),
               launchHolds:chart.holds.filter(o=>Math.abs(o.at-b.start)<0.001)}, b.end)
       }
     }
+  }
+  for(const {i,j,branch,branches,touches} of sharedArcs.values()) {
+    emit('arcTouch',i,j,'长轨迹运动期间或尾点附近出现连续触摸，保留剩余轨迹，不推定持续占手。',
+      {branch,branches,touches:touches.map(compact),hands:candidates(chart,branch,touches),
+        endpoints:planArc(chart,branch,touches)},branch.end)
   }
   for (const group of runs(explicit,(a,b)=>a.key===b.key && b.i===a.i+1 && b.beat-a.beat<=1)) {
     if (group.length<2) continue
@@ -111,7 +124,8 @@ export function analyze(chart) {
     if (group.length<2) continue
     const triples=group.filter(i=>ps[i].objects.filter(isTouch).length>=2)
     emit('holdTouch',group[0],group.at(-1),'长押与触摸同格重复出现，间隔不超过四拍且中间无新星头。',
-      {pairs:group.map(i=>ps[i].grid),multiTouch:triples.map(i=>compact(ps[i]))})
+      {pairs:group.map(i=>ps[i].grid),multiTouch:triples.map(i=>compact(ps[i])),
+        hands:planHolds(chart,group[0],group.at(-1))})
   }
   themes(ps,emit)
   return out.sort((a,b)=>a.from-b.from)

@@ -11,6 +11,10 @@ button,select,input{font:inherit;color:inherit;background:#25344c;border:1px sol
 button,summary{cursor:pointer}button:hover,button:focus{border-color:#72ead1}article>button{float:right;background:#94eed7;color:#0e2831;font-weight:bold}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c4ddfe;font-size:14px}strong{color:#94eed7}details{margin-top:10px}
 @media(max-width:600px){body{padding:12px}header{position:static}article>button{float:none}}
+.plan{margin:14px 0;background:#121b2b;padding:12px;border-radius:8px}.plan b{color:#9edbfe}.plan small{display:block}
+.scroll{overflow:auto}table{font-size:14px;min-width:650px;border-collapse:collapse;width:100%}
+td,th{padding:6px;text-align:left;border-bottom:1px solid #344154}th{color:#a7c6df}td:last-child{color:#f3c480}
+.plan select{max-width:100%}.plan input{width:13em;max-width:90%;font-family:monospace}
 </style>
 <h1 id="name"></h1><div id="stats"></div>
 <header>
@@ -75,9 +79,59 @@ function describe(m){
     case 'roll':return e.groups.map(g=>g.keys.join('→')).join('　/　')
     case 'holdTouch':return e.pairs.length+' 组同格，其中双触摸 '+e.multiTouch.length+' 组'
     case 'waitRun':return e.heads.map(h=>fmt(h.at)+' → '+h.branches.map(b=>fmt(b.start)).join(' / ')).join('　')
-    case 'arcTouch':return e.touches.length+' 个触摸时刻　'+(e.hands.options||[]).map(o=>o.order).join(' · ')+'　'+e.hands.pending
+    case 'arcTouch':return e.touches.length+' 个触摸时刻　'+e.touches.map(t=>t.note).join(' → ')
     case 'delayed':return '启动 '+fmt(e.branch.start)+'　星尾 '+fmt(e.branch.end)+'　启动附近长押释放 '+e.launchHolds.map(h=>fmt(h.release)).join('、')
   }
+}
+function showHands(card,title,plan){
+  const box=add(card,'div','')
+  box.className='plan'
+  add(box,'b',title)
+  add(box,'small',plan.pending)
+  if(!plan.options?.length)return
+  const chosen=add(box,'select','')
+  const role={core:'组内',carry:'延续',entry:'前一格',exit:'后一格',head:'起手',touch:'触摸',launch:'启动',tail:'星尾'}
+  for(const [i,o] of plan.options.entries()){
+    const label=plan.ranking?o.order:'跨侧 '+o.steps.filter(t=>t.cross).length+' 次'
+    add(chosen,'option','方案 '+(i+1)+'　'+label+'　代价 '+o.score.toFixed(2)).value=i
+  }
+  if(plan.ranking){
+    const size=plan.options[0].order.length
+    const input=add(box,'input','')
+    input.placeholder='输入 '+size+' 位 L / R / ?'
+    input.setAttribute('aria-label',title+'，输入手序')
+    const result=add(box,'small','')
+    input.oninput=()=>{
+      const query=input.value.toUpperCase().replace(/\s/g,'').replaceAll('左','L').replaceAll('右','R')
+      const rows=plan.ranking
+      if(!query){result.textContent=(plan.exact?'遍历':'保留')+rows.length+' 种触摸手序。L 左，R 右，? 未知。';return}
+      if(query.length!==size || /[^LR?]/.test(query)){result.textContent='请按触摸顺序填写 '+size+' 位，未知填 ?。';return}
+      const hits=rows.flatMap((s,i)=>[...s].every((h,j)=>query[j]==='?'||query[j]===h)?[i+1]:[])
+      result.textContent=hits.length?'在 '+rows.length+' 种手序中匹配 '+hits.length+' 种，最靠前为第 '+hits[0]+' 名。':'当前保留的候选没有匹配项。'
+    }
+    input.oninput()
+  }
+  const details=add(box,'details','')
+  add(details,'summary','展开逐手动作与换位余量')
+  const wrap=add(details,'div','')
+  wrap.className='scroll'
+  function draw(){
+    wrap.replaceChildren()
+    const table=add(wrap,'table','')
+    const head=add(table,'tr','')
+    for(const col of ['时间 / 秒','阶段','左手','右手','释放 / 秒','可用毫秒','位移 / 半径','复核项'])add(head,'th',col)
+    for(const s of plan.options[+chosen.value].steps){
+      const tr=add(table,'tr','')
+      const key=s.keys.join(' + ')
+      const cols=[fmt(s.sec),role[s.role],s.hand==='L'?key:'',s.hand==='R'?key:'',
+        s.release>s.sec?fmt(s.release):'—',s.gap===null?'—':Math.round(s.gap*1000),
+        s.distance===null?'—':s.distance.toFixed(2),s.risks.join('、')]
+      for(const text of cols)add(tr,'td',text)
+    }
+    add(wrap,'small','可用时间从同手上次任务释放算起。位移按单位圆估算。留空表示此行未给该手分配新任务，可能仍在长押。')
+  }
+  chosen.onchange=draw
+  draw()
 }
 for(const k of new Set(matches.map(m=>m.kind)))add($('kind'),'option',labels[k]).value=k
 function render(){
@@ -89,6 +143,11 @@ function render(){
     add(card,'small','原谱行 '+m.line+'–'+m.lastLine+'　格 '+m.grid+'–'+m.lastGrid)
     add(card,'p',m.reason)
     add(card,'strong',describe(m))
+    if(m.kind==='arcTouch'){
+      showHands(card,'假设 A · 星头与触摸',m.evidence.hands)
+      showHands(card,'假设 B · 再加入轨迹启动和星尾',m.evidence.endpoints)
+    }
+    if(m.kind==='holdTouch')showHands(card,'长押释放与触摸分工',m.evidence.hands)
     if(m.kind==='theme'){
       const r=m.evidence.reference
       add(card,'button','试听首次主题').onclick=()=>play(r[0].sec,r[2].sec)
@@ -97,7 +156,7 @@ function render(){
     add(detail,'summary','查看前后文、原谱与时间证据')
     const inside=points.filter(p=>p.grid>=m.grid && p.grid<=m.lastGrid)
     add(detail,'pre',[m.prior,...inside,m.next].filter(Boolean).map(line).join('\n'))
-    add(detail,'pre',JSON.stringify(m,(k,v)=>typeof v==='number'?+v.toFixed(6):v,2))
+    add(detail,'pre',JSON.stringify(m,(k,v)=>k==='ranking'?undefined:typeof v==='number'?+v.toFixed(6):v,2))
   }
 }
 $('kind').onchange=render
