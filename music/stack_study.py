@@ -22,6 +22,22 @@ def split(rows, a, b):
     return tr, te
 
 
+def peak_lists(folder, outer):
+    """Assemble a full dataset without using outer or own labels for any peak list."""
+    lists = {}
+    for i in range(5):
+        if i == outer:
+            continue
+        a, b = sorted([outer, i])
+        with np.load(folder / f"exclude-{a}-{b}.npz") as data:
+            if set(data.files) != {song for song in FOLD if FOLD[song] in (a, b)}:
+                raise ValueError("wrong cross-fit archive")
+            for song in data.files:
+                if FOLD[song] == i or (FOLD[song] == outer and i == (outer+1) % 5):
+                    lists[song] = data[song]
+    return lists
+
+
 def crossfit(cache, frames, folder):
     folder.mkdir(exist_ok=True, parents=True)
     rows = cases(cache)
