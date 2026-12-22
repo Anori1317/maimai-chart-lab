@@ -91,6 +91,7 @@ node src/benchmark.mjs "本地谱库目录" labels.json regression.json
 
 ## 阅读入口
 
+- [四阶段实验与训练任务书](EXPERIMENTS.md) · [DSH 分工与交接单](protocols/DSH.md)　首次从 A1 和 T1 开始，核对短串错误，不重训。
 - [《sølips》研究结论](RESEARCH.md) 按时间定位六类配置，区分谱面事实、可见动作与可能的解法。
 - [研究路线图与验收标准](ROADMAP.md) 记录下一轮踩音诊断、V9 读谱和整曲验收方法。
 - [谱师心得与 28 个配置短例](music/CHARTERS.md) · [监督标签与第三阶段对照实验](music/SUPERVISION.md)
