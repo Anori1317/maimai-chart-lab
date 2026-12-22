@@ -20,6 +20,11 @@ maidata.txt
 *.pt
 *.pth
 *.safetensors
+*.th
+*.npy
+*.npz
+cases.json
+sources.json
 *.zip
 *.csv
 *.jsonl
