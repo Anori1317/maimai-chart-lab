@@ -9,6 +9,10 @@ from corpus import FOLD, cases
 from evaluate import compare, folds, predict
 from extract import bands
 from grid_study import grid_hits, sparse_cells
+from frame_study import match as assign_times, sparse_counts, original
+from space_study import rerank
+from phrase_study import contrast
+from stack_study import split
 from pairs import base, grid, labels, match, muq_features, stems_features
 from theme import similarities
 
@@ -28,6 +32,17 @@ class TestMusic(unittest.TestCase):
             self.assertTrue(set(songs[train]).isdisjoint(songs[test]))
             counts += test
         np.testing.assert_array_equal(counts, 1)
+
+    def test_nested_exclusions(self):
+        rows = [{"id": k} for k in FOLD for _ in range(2)]
+        for outer in range(5):
+            for held in range(5):
+                second = held if held != outer else (outer+1) % 5
+                train, test = split(rows, outer, second)
+                self.assertEqual({FOLD[r["id"]] for r in test}, {outer, second})
+                self.assertEqual({FOLD[r["id"]] for r in train}, set(range(5)) - {outer, second})
+        with self.assertRaises(ValueError):
+            split(rows, 0, 0)
 
     def test_ignore_spans_and_ambiguous_distances(self):
         r = {"times": [.4, .63, 1.2], "spans": [[1.18, 1.4]]}
@@ -83,6 +98,30 @@ class TestMusic(unittest.TestCase):
         self.assertAlmostEqual(stats["delta"], .5)
         self.assertAlmostEqual(stats["micro"], 1/3)
         self.assertEqual(stats["won"], 1)
+
+    def test_one_to_one_frame_matching(self):
+        self.assertEqual(assign_times([1., 1.1], [.98, 1.02, 1.1]).tolist(),
+                         [True, False, True])
+        self.assertEqual(assign_times([1., 1.01], [1.]).sum(), 1)
+        self.assertEqual(original(np.zeros((500, 16), dtype="f"), 200).shape, (500, 112))
+
+    def test_sparse_complete_windows_only(self):
+        row = {"times": np.array([1., 2.]), "bpm": 200, "y": range(302)}
+        pred = np.array([.1, 1., 2., 2.5])
+        self.assertEqual(sparse_counts(row, pred, assign_times(row["times"], pred)), (1, 2))
+
+    def test_fixed_count_rerank(self):
+        peaks = np.array([[.2, .8], [.4, .55], [2.2, .48], [2.6, .38]])
+        self.assertEqual(rerank(peaks, .50, 2, np.array([1., 0.])).tolist(), [.2, 2.2])
+        self.assertEqual(rerank(peaks, .50, 2, np.zeros(2)).tolist(), [.2, .4])
+
+    def test_two_holes_hidden_and_order_reversed(self):
+        before = np.array([.4, .72, 1.101, 1.6, 1.92])
+        after = np.array([.4, .72, 1.402, 1.6, 1.92])
+        z = contrast(before, 1.1, 1.4, .32)
+        self.assertGreater(abs(z).sum(), 0)
+        np.testing.assert_array_equal(z, contrast(after, 1.1, 1.4, .32))
+        np.testing.assert_array_equal(z, -contrast(before, 1.4, 1.1, .32))
 
 
 if __name__ == "__main__":
