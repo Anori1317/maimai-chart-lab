@@ -12,6 +12,8 @@
 
 [M8-1A 本机部署与技术验证](M8-1A.md) 已完成 YourMT3+ noPS、Basic Pitch ONNX、Demucs 和 DSH 的合成信号验证。[环境与脚本](m81a/README.md) 支持复现及中间文件回读。尚未评估实际踩音收益，保留 M3。
 
+[M8-1B 受控音乐识别与原始起音图](M8-1B.md) 覆盖 24 份原创信号。混音原始峰能保留默认解码漏掉的高速起音，低于 40 ms 的同音重奏仍难识别。[汇总图](M8-1B.svg) 与 [复现步骤](m81b/README.md) 已归档。真实盲标和舞萌收益未验证。
+
 研究问题来自 [MMFC 第五章](https://mmfc.top/collection/maimai-charting/chart-understanding)。先区分音乐里值得保留的线索与适合表现它的动作。此处用当前谱面作为一种写法，比较音频能否预测这种取舍。没有生成键位、星轨或手序。
 
 ## M1　给定两处相近起音

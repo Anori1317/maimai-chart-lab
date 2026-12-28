@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>M8-1B 受控序列对照</title>
+<style>body{margin:0 auto;padding:18px;max-width:1220px;background:#f4f6f9;color:#142d45;font:16px/1.6 "Microsoft YaHei",sans-serif} img,svg{width:100%;display:block}article{background:white;padding:22px;border-radius:14px}select,button,input{font:inherit;border:1px solid #c8d4df;background:white;border-radius:6px;color:inherit;padding:5px 10px;margin:5px}button{cursor:pointer;color:#105895}button:hover{background:#eef6fc}input{width:88px}p{color:#53697c}h2{margin:0}svg text{font-size:14px}a{color:#145789}</style>
+<img src="overview.svg" alt="识别指标与原始峰 PR 对照图">
+<article><h2>逐窗核查</h2>
+<button onclick="preset('c12',3.29,.46)">75 ms 重奏</button><button onclick="preset('c20',9.54,.23)">30 ms 漏音</button>
+<button onclick="preset('c00',22.0,2.55)">接缝与尾响</button><button onclick="preset('c13',16.58,2.55)">弱音与留白</button><button onclick="preset('c03',19,2.92)">和弦与交接</button>
+<div>序列<select id="clip"></select>起点（秒）<input id="start" type="number" min="0" max="25.95" step=".01">时长<input id="lengthSec" type="number" step=".01" min=".05" max="26"><span id="desc"></span></div>
+<svg id="plot" viewBox="0 0 1160 602"></svg>
+<p>每行纵向表示音高，范围 MIDI 28–96，底部为鼓。竖线表示攻击，横条表示模型或参考的时长，原始峰没有时长。悬停查看秒数与音高。灰虚线为参考起点，橙色虚线为 YourMT3+ 块界。未按答案过滤显示的候选。</p>
+<a href="scores.csv">完整评分</a> · <a href="diagnostics.csv">分层诊断</a> · <a href="added.csv">B2 新增项</a> · <a href="missing_tie.csv">缺失延音</a> · <a href="incremental.csv">等预算诊断</a>
+</article>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+for(const key of Object.keys(data))el("clip").add(new Option(key,key));
+function preset(k,s,w){el("clip").value=k;el("start").value=s;el("lengthSec").value=w;draw()}
+function draw(){
+const song=data[el("clip").value],a=Math.min(25.95,Math.max(0,+el("start").value)),b=Math.min(26,a+Math.max(.05,+el("lengthSec").value)),x=t=>100+1030*(t-a)/(b-a);
+el("desc").textContent=song.bpm+" BPM  ·  "+song.tone+"  ·  "+song.noise;
+let v="";
+for(let i=0;i<=8;i++){let t=a+(b-a)*i/8;v+='<text x="'+x(t)+'" y="22" text-anchor="middle">'+t.toFixed(3)+'</text>'}
+for(let [t] of song.tracks["参考"])if(t>=a&&t<b)v+='<path stroke="#afbecd" stroke-dasharray="3 5" d="M'+x(t)+' 30v565"/>';
+for(let t=32767/16000;t<26;t+=32767/16000)if(t>=a&&t<b)v+='<path stroke="#c66e21" stroke-dasharray="7 4" d="M'+x(t)+' 30v565"/>';
+Object.entries(song.tracks).forEach(([n,ev],i)=>{
+const base=35+80*i,c=i===0?"#122638":i===1?"#008175":"#23659d";
+v+='<text x="12" y="'+(base+40)+'" fill="'+c+'" font-weight="bold">'+n+'</text><path stroke="#dce4ec" d="M100 '+base+'h1030"/>';
+for(let [t,p,end,src,act] of ev){
+if(t>=b||(end??t)<a)continue;
+let y=base+70-(p<0?0:Math.max(0,Math.min(66,(p-28)*.97)));
+v+='<g><title>'+n+'  '+t.toFixed(5)+' s  /  '+(p<0?"鼓":p)+'  '+src+(end!=null?' → '+end.toFixed(5):'  激活 '+act.toFixed(3))+'</title>';
+if(end!=null)v+='<path d="M'+x(Math.max(a,t))+' '+y+'H'+x(Math.min(end,b))+'" stroke="'+c+'" stroke-width="4" opacity=".4"/>';
+if(t>=a)v+='<path d="M'+x(t)+' '+(y-5)+'v10" stroke="'+c+'" stroke-width="3"/>';
+v+='</g>'}}
+);
+el("plot").innerHTML=v}
+for(let id of ["clip","start","lengthSec"])el(id).onchange=draw;
+preset("c12",3.29,.46);
+</script></html>
