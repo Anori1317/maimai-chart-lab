@@ -22,12 +22,45 @@ test('两键交替按秒比较，允许空格、EX 和换分母，证据仍能�
   assert.deepEqual(kinds('1,8,(60){32}1,8'),['tapAlternation'])
 })
 
-test('同键纵连与交替可共享一个拐点，拒绝短串、绝赞、非等间隔及混入其他对象',()=>{
+test('同键纵连与交替可共享一个拐点，拒绝短串、非等间隔及混入其他对象',()=>{
   assert.deepEqual(find('2,2,2,2,1,2,1').map(t=>[t.kind,t.grid,t.lastGrid]),
     [['tapJack',1,4],['tapAlternation',4,7]])
-  for(const body of ['1,2,1','2,2b,2','1,5,1b,5','1,2h[4:1],1,2','1,2/C,1,2',
+  // Accent taps are handled by the basic modifier-preserving pass below; the strict
+  // pass still rejects holds, touches, gaps, sparse onsets and non-equal spacing.
+  for(const body of ['1,2,1','1,2h[4:1],1,2','1,2/C,1,2',
     '1,2,,1,2','1,,,2,,,1,,,2','(60){8}1,1,1','(300){4}1,1,1'])
-    assert.deepEqual(kinds(body),[],body)
+    assert.deepEqual(kinds(body).filter(k=>!k.startsWith('tapBasic')),[],body)
+})
+
+test('基础点按交替保留绝赞与星头叠加标记，滑轨仍由星轨规则单独识别',()=>{
+  const chart150=body=>parseChart('&inote_4=(150){16}'+body+',\nE',4)
+  const find150=body=>textures(chart150(body))
+  const cases=[
+    ['plain','2,6,2,6,2,6',['2','6','2','6','2','6']],
+    ['ex','2,6,2x,6,2,6',['2','6','2x','6','2','6']],
+    ['break','2,6,2b,6,2,6',['2','6','2b','6','2','6']],
+    ['star','2,6,2-6[8:1],6,2,6',['2','6','2-6[8:1]','6','2','6']],
+    ['exBreakStar','2,6,2bx-6[8:1],6,2,6',['2','6','2bx-6[8:1]','6','2','6']]
+  ]
+  for(const [name,body,notes] of cases) {
+    const result=find150(body)
+    const basic=result.filter(t=>t.kind==='tapBasicAlternation')
+    // EX taps already pass the strict matcher; the basic pass does not duplicate them.
+    if(name==='plain'||name==='ex') {
+      assert.equal(basic.length,0,name)
+      assert.ok(result.some(t=>t.kind==='tapAlternation'),name)
+      continue
+    }
+    assert.equal(basic.length,1,name)
+    const t=basic[0]
+    assert.deepEqual([t.grid,t.lastGrid],[1,6],name)
+    assert.deepEqual(t.evidence.cells.map(c=>c.note),notes,name)
+    assert.ok(t.evidence.cells.some(c=>c.objects.some(o=>o.break||o.branches)),name)
+    // Strict accent-free alternation still excludes break and star-head cells.
+    assert.ok(!result.some(t=>t.kind==='tapAlternation'),name)
+  }
+  // A hold or touch inside the run still rejects the basic matcher.
+  assert.deepEqual(find150('2,6,2h[4:1],6,2,6').filter(t=>t.kind==='tapBasicAlternation'),[])
 })
 
 test('双押以无序键对进行环形比较，区分平移、镜像与原位',()=>{
