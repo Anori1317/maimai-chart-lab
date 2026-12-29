@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="846" viewBox="0 0 1200 846">
+<rect width="1200" height="846" fill="#f6f7f5"/>
+<g font-family="Microsoft YaHei, sans-serif" fill="#1d3539">
+<text x="48" y="49" font-size="30" text-anchor="start" fill="#25434a" font-weight="700">D03  /  训练规模与跨曲表现</text>
+<text x="48" y="83" font-size="15" text-anchor="start" fill="#25434a" font-weight="400">112 列混音特征 · 15 叶 · 三个种子 · 先组内平均，再按曲等权</text>
+<path d="M730,57 L758,57" stroke="#99551c" stroke-width="4"/>
+<text x="766" y="62" font-size="16" text-anchor="start" fill="#99551c" font-weight="400">训练内</text>
+<path d="M870,57 L898,57" stroke="#6e55a5" stroke-width="4"/>
+<text x="906" y="62" font-size="16" text-anchor="start" fill="#6e55a5" font-weight="400">按曲折外</text>
+<path d="M1010,57 L1038,57" stroke="#007769" stroke-width="4"/>
+<text x="1046" y="62" font-size="16" text-anchor="start" fill="#007769" font-weight="400">固定验证</text>
+<rect x="38" y="111" width="552" height="306" rx="12" fill="white"/>
+<text x="60" y="146" font-size="20" text-anchor="start" fill="#25434a" font-weight="700">单点候选 AP</text>
+<path d="M121,355.0 L554,355.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="360.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">73.00%</text>
+<path d="M121,309.75 L554,309.75" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="314.75" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">74.25%</text>
+<path d="M121,264.5 L554,264.5" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="269.5" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">75.50%</text>
+<path d="M121,219.25 L554,219.25" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="224.25" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">76.75%</text>
+<path d="M121,174.0 L554,174.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="179.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">78.00%</text>
+<path d="M133,245.85490011654554 L133,197.45406614192478" stroke="#99551c" stroke-width="1.5"/>
+<circle cx="133" cy="224.3364393393012" r="4.5" fill="#99551c"><title>train 71 · 76.609%</title></circle>
+<path d="M267,274.8840942840899 L267,238.08393826779383" stroke="#99551c" stroke-width="1.5"/>
+<path d="M133,224.3364393393012 L267,257.70915780481675" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="267" cy="257.70915780481675" r="4.5" fill="#99551c"><title>train 143 · 75.688%</title></circle>
+<path d="M401,275.0440270104913 L401,256.7690595414423" stroke="#99551c" stroke-width="1.5"/>
+<path d="M267,257.70915780481675 L401,266.19212069592805" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="401" cy="266.19212069592805" r="4.5" fill="#99551c"><title>train 214 · 75.453%</title></circle>
+<path d="M535,267.7759430222833 L535,263.28697529961806" stroke="#99551c" stroke-width="1.5"/>
+<path d="M401,266.19212069592805 L535,266.2622325812799" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="535" cy="266.2622325812799" r="4.5" fill="#99551c"><title>train 285 · 75.451%</title></circle>
+<path d="M133,301.12406491137915 L133,233.27945205147358" stroke="#6e55a5" stroke-width="1.5"/>
+<circle cx="133" cy="268.62126892338085" r="4.5" fill="#6e55a5"><title>oof 71 · 75.386%</title></circle>
+<path d="M267,306.8992366791073 L267,266.44564039359483" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M133,268.62126892338085 L267,283.9772242764617" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="267" cy="283.9772242764617" r="4.5" fill="#6e55a5"><title>oof 143 · 74.962%</title></circle>
+<path d="M401,284.4891877835864 L401,271.4098557756195" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M267,283.9772242764617 L401,276.71188315241864" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="401" cy="276.71188315241864" r="4.5" fill="#6e55a5"><title>oof 214 · 75.163%</title></circle>
+<path d="M535,281.3400036452015 L535,278.745901252952" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M401,276.71188315241864 L535,279.61800806097904" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="535" cy="279.61800806097904" r="4.5" fill="#6e55a5"><title>oof 285 · 75.082%</title></circle>
+<path d="M133,219.83958380854676 L133,205.86003063002448" stroke="#007769" stroke-width="1.5"/>
+<circle cx="133" cy="213.06507051173506" r="4.5" fill="#007769"><title>valid 71 · 76.921%</title></circle>
+<text x="133" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">71 组</text>
+<path d="M267,215.0078860164253 L267,204.8447662871499" stroke="#007769" stroke-width="1.5"/>
+<path d="M133,213.06507051173506 L267,211.19554696685924" stroke="#007769" stroke-width="2.6"/>
+<circle cx="267" cy="211.19554696685924" r="4.5" fill="#007769"><title>valid 143 · 76.972%</title></circle>
+<text x="267" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">143 组</text>
+<path d="M401,215.5320460420614 L401,203.42524880415277" stroke="#007769" stroke-width="1.5"/>
+<path d="M267,211.19554696685924 L401,210.31636975810403" stroke="#007769" stroke-width="2.6"/>
+<circle cx="401" cy="210.31636975810403" r="4.5" fill="#007769"><title>valid 214 · 76.997%</title></circle>
+<text x="401" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">214 组</text>
+<path d="M535,209.36062433157264 L535,199.02413713472566" stroke="#007769" stroke-width="1.5"/>
+<path d="M401,210.31636975810403 L535,204.34629241997723" stroke="#007769" stroke-width="2.6"/>
+<circle cx="535" cy="204.34629241997723" r="4.5" fill="#007769"><title>valid 285 · 77.162%</title></circle>
+<text x="535" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">285 组</text>
+<rect x="608" y="111" width="552" height="306" rx="12" fill="white"/>
+<text x="630" y="146" font-size="20" text-anchor="start" fill="#25434a" font-weight="700">单点 F1</text>
+<path d="M691,355.0 L1124,355.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="360.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">67.00%</text>
+<path d="M691,309.75 L1124,309.75" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="314.75" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">68.25%</text>
+<path d="M691,264.5 L1124,264.5" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="269.5" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">69.50%</text>
+<path d="M691,219.25 L1124,219.25" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="224.25" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">70.75%</text>
+<path d="M691,174.0 L1124,174.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="179.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">72.00%</text>
+<path d="M703,243.27755982758526 L703,197.33371962204166" stroke="#99551c" stroke-width="1.5"/>
+<circle cx="703" cy="224.58230345891164" r="4.5" fill="#99551c"><title>train 71 · 70.603%</title></circle>
+<path d="M837,271.4813811508404 L837,258.9667289120664" stroke="#99551c" stroke-width="1.5"/>
+<path d="M703,224.58230345891164 L837,265.3792530026276" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="837" cy="265.3792530026276" r="4.5" fill="#99551c"><title>train 143 · 69.476%</title></circle>
+<path d="M971,280.2991102947889 L971,266.99854092877587" stroke="#99551c" stroke-width="1.5"/>
+<path d="M837,265.3792530026276 L971,271.7684775770832" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="971" cy="271.7684775770832" r="4.5" fill="#99551c"><title>train 214 · 69.299%</title></circle>
+<path d="M1105,278.58897908301134 L1105,272.3598535572702" stroke="#99551c" stroke-width="1.5"/>
+<path d="M971,271.7684775770832 L1105,275.0908301651365" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="1105" cy="275.0908301651365" r="4.5" fill="#99551c"><title>train 285 · 69.207%</title></circle>
+<path d="M703,308.4689930120372 L703,238.18718592260865" stroke="#6e55a5" stroke-width="1.5"/>
+<circle cx="703" cy="275.84584929383294" r="4.5" fill="#6e55a5"><title>oof 71 · 69.187%</title></circle>
+<path d="M837,314.5201766088819 L837,294.0597930869208" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M703,275.84584929383294 L837,301.8825217064494" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="837" cy="301.8825217064494" r="4.5" fill="#6e55a5"><title>oof 143 · 68.467%</title></circle>
+<path d="M971,297.67418030278924 L971,290.6639544808308" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M837,301.8825217064494 L971,293.31727371598157" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="971" cy="293.31727371598157" r="4.5" fill="#6e55a5"><title>oof 214 · 68.704%</title></circle>
+<path d="M1105,300.64440568168516 L1105,287.8421413798214" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M971,293.31727371598157 L1105,295.66377364111946" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="1105" cy="295.66377364111946" r="4.5" fill="#6e55a5"><title>oof 285 · 68.639%</title></circle>
+<path d="M703,240.74434302795856 L703,206.74187940529845" stroke="#007769" stroke-width="1.5"/>
+<circle cx="703" cy="220.4004323097754" r="4.5" fill="#007769"><title>valid 71 · 70.718%</title></circle>
+<text x="703" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">71 组</text>
+<path d="M837,231.39653241959414 L837,222.6437023719824" stroke="#007769" stroke-width="1.5"/>
+<path d="M703,220.4004323097754 L837,227.63702580941498" stroke="#007769" stroke-width="2.6"/>
+<circle cx="837" cy="227.63702580941498" r="4.5" fill="#007769"><title>valid 143 · 70.518%</title></circle>
+<text x="837" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">143 组</text>
+<path d="M971,224.81240345072848 L971,216.16646219049738" stroke="#007769" stroke-width="1.5"/>
+<path d="M837,227.63702580941498 L971,220.7068617371292" stroke="#007769" stroke-width="2.6"/>
+<circle cx="971" cy="220.7068617371292" r="4.5" fill="#007769"><title>valid 214 · 70.710%</title></circle>
+<text x="971" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">214 组</text>
+<path d="M1105,225.49541249790616 L1105,213.0633707169157" stroke="#007769" stroke-width="1.5"/>
+<path d="M971,220.7068617371292 L1105,219.80260906722896" stroke="#007769" stroke-width="2.6"/>
+<circle cx="1105" cy="219.80260906722896" r="4.5" fill="#007769"><title>valid 285 · 70.735%</title></circle>
+<text x="1105" y="387" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">285 组</text>
+<rect x="38" y="435" width="552" height="306" rx="12" fill="white"/>
+<text x="60" y="470" font-size="20" text-anchor="start" fill="#25434a" font-weight="700">连续候选窗 AP</text>
+<path d="M121,679.0 L554,679.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="684.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">3.00%</text>
+<path d="M121,633.75 L554,633.75" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="638.75" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">5.50%</text>
+<path d="M121,588.5 L554,588.5" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="593.5" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">8.00%</text>
+<path d="M121,543.25 L554,543.25" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="548.25" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">10.50%</text>
+<path d="M121,498.0 L554,498.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="110" y="503.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">13.00%</text>
+<path d="M133,660.0514331743808 L133,608.5157583522455" stroke="#99551c" stroke-width="1.5"/>
+<circle cx="133" cy="631.7161374965183" r="4.5" fill="#99551c"><title>train 71 · 5.612%</title></circle>
+<path d="M267,646.2739662284869 L267,622.7642497373935" stroke="#99551c" stroke-width="1.5"/>
+<path d="M133,631.7161374965183 L267,632.1018629002359" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="267" cy="632.1018629002359" r="4.5" fill="#99551c"><title>train 143 · 5.591%</title></circle>
+<path d="M401,624.0527561070977 L401,598.7272204872071" stroke="#99551c" stroke-width="1.5"/>
+<path d="M267,632.1018629002359 L401,614.429527951404" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="401" cy="614.429527951404" r="4.5" fill="#99551c"><title>train 214 · 6.567%</title></circle>
+<path d="M535,633.5522167470342 L535,610.6440727410445" stroke="#99551c" stroke-width="1.5"/>
+<path d="M401,614.429527951404 L535,620.9384041984829" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="535" cy="620.9384041984829" r="4.5" fill="#99551c"><title>train 285 · 6.208%</title></circle>
+<path d="M133,660.7690095657966 L133,648.2165070424018" stroke="#6e55a5" stroke-width="1.5"/>
+<circle cx="133" cy="655.6225732834677" r="4.5" fill="#6e55a5"><title>oof 71 · 4.292%</title></circle>
+<path d="M267,647.9012815257408 L267,621.0650055940017" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M133,655.6225732834677 L267,637.9295940027087" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="267" cy="637.9295940027087" r="4.5" fill="#6e55a5"><title>oof 143 · 5.269%</title></circle>
+<path d="M401,625.7639653800873 L401,608.4828204871106" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M267,637.9295940027087 L401,618.5182325236322" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="401" cy="618.5182325236322" r="4.5" fill="#6e55a5"><title>oof 214 · 6.342%</title></circle>
+<path d="M535,638.2413467451686 L535,619.5175792818546" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M401,618.5182325236322 L535,626.5868999933392" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="535" cy="626.5868999933392" r="4.5" fill="#6e55a5"><title>oof 285 · 5.896%</title></circle>
+<path d="M133,653.9468449032469 L133,613.1928529762132" stroke="#007769" stroke-width="1.5"/>
+<circle cx="133" cy="632.0181650060381" r="4.5" fill="#007769"><title>valid 71 · 5.596%</title></circle>
+<text x="133" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">71 组</text>
+<path d="M267,625.7989505037514 L267,520.7810509012298" stroke="#007769" stroke-width="1.5"/>
+<path d="M133,632.0181650060381 L267,581.1080158407935" stroke="#007769" stroke-width="2.6"/>
+<circle cx="267" cy="581.1080158407935" r="4.5" fill="#007769"><title>valid 143 · 8.408%</title></circle>
+<text x="267" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">143 组</text>
+<path d="M401,592.8455898450695 L401,563.9633847636125" stroke="#007769" stroke-width="1.5"/>
+<path d="M267,581.1080158407935 L401,581.3952638006335" stroke="#007769" stroke-width="2.6"/>
+<circle cx="401" cy="581.3952638006335" r="4.5" fill="#007769"><title>valid 214 · 8.393%</title></circle>
+<text x="401" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">214 组</text>
+<path d="M535,585.2371529784072 L535,581.3213445138563" stroke="#007769" stroke-width="1.5"/>
+<path d="M401,581.3952638006335 L535,583.0284300840889" stroke="#007769" stroke-width="2.6"/>
+<circle cx="535" cy="583.0284300840889" r="4.5" fill="#007769"><title>valid 285 · 8.302%</title></circle>
+<text x="535" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">285 组</text>
+<rect x="608" y="435" width="552" height="306" rx="12" fill="white"/>
+<text x="630" y="470" font-size="20" text-anchor="start" fill="#25434a" font-weight="700">整串含停顿通过率</text>
+<path d="M691,679.0 L1124,679.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="684.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">6.00%</text>
+<path d="M691,633.75 L1124,633.75" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="638.75" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">7.75%</text>
+<path d="M691,588.5 L1124,588.5" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="593.5" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">9.50%</text>
+<path d="M691,543.25 L1124,543.25" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="548.25" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">11.25%</text>
+<path d="M691,498.0 L1124,498.0" stroke="#dde6e3" stroke-width="1"/>
+<text x="680" y="503.0" font-size="13" text-anchor="end" fill="#25434a" font-weight="400">13.00%</text>
+<path d="M703,580.9312884271907 L703,573.0565698479464" stroke="#99551c" stroke-width="1.5"/>
+<circle cx="703" cy="575.8361104872586" r="4.5" fill="#99551c"><title>train 71 · 9.990%</title></circle>
+<path d="M837,596.5765576058673 L837,533.5792118191978" stroke="#99551c" stroke-width="1.5"/>
+<path d="M703,575.8361104872586 L837,562.5020710794964" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="837" cy="562.5020710794964" r="4.5" fill="#99551c"><title>train 143 · 10.505%</title></circle>
+<path d="M971,596.5553626080017 L971,549.7693872212627" stroke="#99551c" stroke-width="1.5"/>
+<path d="M837,562.5020710794964 L971,566.531091566912" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="971" cy="566.531091566912" r="4.5" fill="#99551c"><title>train 214 · 10.350%</title></circle>
+<path d="M1105,582.665690888686 L1105,559.3202719740187" stroke="#99551c" stroke-width="1.5"/>
+<path d="M971,566.531091566912 L1105,568.0113331778846" stroke="#99551c" stroke-width="2.6"/>
+<circle cx="1105" cy="568.0113331778846" r="4.5" fill="#99551c"><title>train 285 · 10.292%</title></circle>
+<path d="M703,609.8952998185838 L703,591.019336376539" stroke="#6e55a5" stroke-width="1.5"/>
+<circle cx="703" cy="599.4446599364071" r="4.5" fill="#6e55a5"><title>oof 71 · 9.077%</title></circle>
+<path d="M837,593.5464714364089 L837,560.2869614813488" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M703,599.4446599364071 L837,579.3347191388433" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="837" cy="579.3347191388433" r="4.5" fill="#6e55a5"><title>oof 143 · 9.854%</title></circle>
+<path d="M971,598.0715633260871 L971,555.5476751775255" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M837,579.3347191388433 L971,576.3531861416916" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="971" cy="576.3531861416916" r="4.5" fill="#6e55a5"><title>oof 214 · 9.970%</title></circle>
+<path d="M1105,596.5039591378601 L1105,562.3088197050183" stroke="#6e55a5" stroke-width="1.5"/>
+<path d="M971,576.3531861416916 L1105,578.0111988661838" stroke="#6e55a5" stroke-width="2.6"/>
+<circle cx="1105" cy="578.0111988661838" r="4.5" fill="#6e55a5"><title>oof 285 · 9.906%</title></circle>
+<path d="M703,629.4809672586181 L703,580.5401427420541" stroke="#007769" stroke-width="1.5"/>
+<circle cx="703" cy="610.1500191144197" r="4.5" fill="#007769"><title>valid 71 · 8.663%</title></circle>
+<text x="703" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">71 组</text>
+<path d="M837,651.4925207786708 L837,615.5753358457694" stroke="#007769" stroke-width="1.5"/>
+<path d="M703,610.1500191144197 L837,630.3122110998106" stroke="#007769" stroke-width="2.6"/>
+<circle cx="837" cy="630.3122110998106" r="4.5" fill="#007769"><title>valid 143 · 7.883%</title></circle>
+<text x="837" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">143 组</text>
+<path d="M971,634.9206667324829 L971,607.6610334421667" stroke="#007769" stroke-width="1.5"/>
+<path d="M837,630.3122110998106 L971,617.7442960088197" stroke="#007769" stroke-width="2.6"/>
+<circle cx="971" cy="617.7442960088197" r="4.5" fill="#007769"><title>valid 214 · 8.369%</title></circle>
+<text x="971" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">214 组</text>
+<path d="M1105,625.8372345115141 L1105,613.9246220297887" stroke="#007769" stroke-width="1.5"/>
+<path d="M971,617.7442960088197 L1105,621.7644547301912" stroke="#007769" stroke-width="2.6"/>
+<circle cx="1105" cy="621.7644547301912" r="4.5" fill="#007769"><title>valid 285 · 8.214%</title></circle>
+<text x="1105" y="711" font-size="14" text-anchor="middle" fill="#25434a" font-weight="400">285 组</text>
+<text x="44" y="790" font-size="15" text-anchor="start" fill="#25434a" font-weight="400">各图纵轴范围不同。圆点为三种子均值，竖线为种子最小至最大值。固定验证为同一批 61 组，独立测试未评分。</text>
+<text x="44" y="818" font-size="15" text-anchor="start" fill="#25434a" font-weight="400">AP 只统计有正例的曲组。连续候选窗要求峰序列连续，不能覆盖所有参考短串。详见分母表及配对区间。</text>
+</g></svg>

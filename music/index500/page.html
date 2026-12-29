@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>舞萌 · 扩库选曲索引 02</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:#173147;background:#f1f5f8;margin:0}main{max-width:1450px;margin:auto;padding:24px}header{background:#102d42;color:white;padding:24px 28px;border-radius:18px}h1{font-size:26px;margin:8px 0}header a,header small{color:#96ebe2}header p{margin:6px 0;color:#e2ebef}a{color:#076966;text-underline-offset:3px}button,input,select{border:1px solid #becdd5;border-radius:8px;padding:9px 12px;background:white;color:inherit;font:inherit}button{cursor:pointer}button[aria-pressed=true],button:hover:enabled{background:#08746e;color:white;border-color:#08746e}button:disabled{opacity:.45;cursor:auto}nav,.form,.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:16px 0}.form{background:#fff;border-radius:14px;padding:16px}input{flex:1;min-width:200px}.grid{overflow:auto;max-height:65vh;background:white;border-radius:12px}table{width:100%;border-collapse:collapse;font-size:14px;min-width:1090px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #e2eaef;vertical-align:top}th{background:#e0ebf0;position:sticky;top:0;z-index:1}tr:hover{background:#effaf8}td:nth-child(3){width:25%;overflow-wrap:anywhere}td:nth-child(6){width:21%}td:nth-child(5){white-space:nowrap}small{display:block;color:#536b7c;font-size:13px}.red{color:#ae2534}.purple{color:#6634aa}.white{color:#405567}strong{font-variant-numeric:tabular-nums}.row{justify-content:space-between}.row div{display:flex;gap:8px;align-items:center}footer{margin:18px 0} @media(max-width:700px){main{padding:12px}header{padding:16px}h1{font-size:22px}input{width:100%}}
+</style></head>
+<body><main>
+<header><small>舞萌 DX　 /　扩库 02　 /　元数据快照 @@DATE@@</small>
+<h1>已质检 88 首　·　距 500 首还差 412 首</h1>
+<p>下方均为待取得的目录条目。批次表示全部通过质检后的目标规模。表中仅提供曲目资料页链接。</p>
+<small>目录来自 <a href="https://adxdls.saop.cc" target="_blank" rel="noreferrer">iNote 谱面资源</a> · <a href="https://adxdls.saop.cc/license" target="_blank" rel="noreferrer">CC BY 4.0 与来源说明</a>　已筛选、归组及重排。许可仅指目录数据。</small></header>
+<nav id="tabs" aria-label="选曲批次"></nav>
+<div class="form"><input id="search" type="search" aria-label="搜索" placeholder="曲名、曲师、曲号、版本或曲组">
+<select id="style" aria-label="曲风"><option value="">所有曲风</option></select>
+<select id="white" aria-label="白谱"><option value="">白谱不限</option><option value="yes">红紫白齐</option><option value="no">白谱未列</option></select>
+<select id="speed" aria-label="速度"><option value="">所有 BPM</option><option value="0">低于 120</option><option value="1">120–149</option><option value="2">150–179</option><option value="3">180–199</option><option value="4">200 及以上</option></select>
+<select id="level" aria-label="紫谱难度"><option value="">紫谱不限</option><option value="0">低于 12</option><option value="1">12 档</option><option value="2">13 档</option><option value="3">14 及以上</option></select>
+<button id="clear">重置</button></div>
+<div class="row"><strong id="status" aria-live="polite"></strong><div><button id="prev">上一页</button><span id="at"></span><button id="next">下一页</button></div></div>
+<div class="grid" id="grid"><table><thead><tr><th>顺位</th><th>曲组 / 曲号</th><th>曲目 / 曲师</th><th>版本 / BPM</th><th>红　 /　紫　 /　白</th><th>选曲依据</th><th>来源</th></tr></thead><tbody id="body"></tbody></table></div>
+<footer><a href="priority.csv">优先表</a>　<a href="reserves.csv">替补表</a>　<a href="batches.csv">缺口与分批</a>　<a href="matched.csv">存量匹配</a>　<a href="../扩库-01-v2/index.html">已质检曲库</a>
+<p>同组其他曲号仅供核对。乐队线索来自署名关键词，标称 BPM 不能证明存在高速重奏或留白。带 + 的等级保留原标记。未取得音频或谱面，来源、音源同一性与对齐均需后验。</p></footer></main>
+<script type="application/json" id="records">@@DATA@@</script>
+<script>
+const by=id=>document.getElementById(id),all=JSON.parse(by('records').textContent),size=40;
+const controls=['search','style','white','speed','level'];
+let batch=100,page=0;
+const inBatch=(x,key)=>key===-1?x.target>0:x.target===key;
+for(const [k,t] of [[100,'到 100'],[250,'到 250'],[500,'到 500'],[-1,'全部优先'],[0,'替补']]){
+ const b=document.createElement('button');b.dataset.id=k;b.textContent=t+' · '+all.filter(x=>inBatch(x,k)).length;
+ b.onclick=()=>{batch=k;resetPage()};by('tabs').append(b)
+}
+for(const g of new Set(all.map(x=>x.genre)))by('style').add(new Option(g,g));
+const norm=s=>s.normalize('NFKC').toLowerCase().trim();
+function cell(row,t,sub=''){const c=row.insertCell();c.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;c.append(e)}return c}
+function render(){
+ for(const el of by('tabs').children)el.setAttribute('aria-pressed',String(+el.dataset.id===batch));
+ const [q,g,w,s,l]=controls.map(id=>by(id).value);
+ const rows=all.filter(x=>inBatch(x,batch)&&(!g||g===x.genre)&&(!w||(w==='yes')===!!x.white)&&(!s||+s===x.speed)&&(!l||+l===x.level)&&norm([x.title,x.artist,x.variants,x.group,x.version,x.reason].join(' ')).includes(norm(q)));
+ by('status').textContent=(batch?'优先':'替补')+' · '+rows.length+' 个待取得曲组，其中 '+rows.filter(x=>x.white).length+' 个红紫白齐';
+ const count=Math.max(1,Math.ceil(rows.length/size));by('at').textContent=(page+1)+' / '+count;
+ by('prev').disabled=!page;by('next').disabled=page+1>=count;
+ by('body').replaceChildren();by('grid').scrollTop=0;
+ for(const x of rows.slice(page*size,(page+1)*size)){
+ const tr=by('body').insertRow();cell(tr,x.rank,x.target?'到 '+x.target:'替补');
+ cell(tr,x.group,x.id+' '+x.type);cell(tr,x.title,x.artist);cell(tr,x.version,x.bpm+' BPM');
+ const lv=cell(tr,'');for(const k of ['red','purple','white']){const a=document.createElement('b');a.className=k;a.textContent=x[k]||'—';if(k!=='red')lv.append(' / ');lv.append(a)}
+ cell(tr,x.reason,(x.white?'无缺档':'白谱未列')+(x.variants.includes('|')?' · 同组 '+x.variants:''));
+ const link=document.createElement('a');link.href=x.link;link.textContent='iNote ↗';link.target='_blank';link.rel='noreferrer';cell(tr,'').append(link)
+ }}
+function resetPage(){page=0;render()}
+for(const k of controls)by(k).oninput=resetPage;
+by('clear').onclick=()=>{controls.forEach(k=>by(k).value='');resetPage()};
+by('prev').onclick=()=>{page--;render()};by('next').onclick=()=>{page++;render()};render()
+</script></body></html>
