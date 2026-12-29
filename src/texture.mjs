@@ -9,14 +9,32 @@ const label={
   tapAlternation:'两键交替',tapJack:'同键纵连',chordRepeat:'固定双押重复',
   chordParallel:'双押同步绕行',chordMirror:'镜像双押推进',
   splitLaunch:'同格错时启动',launchInversion:'星轨启动逆序',
-  retimedLaunch:'变等待启动',slideTouch:'星轨与触摸同窗'
+  retimedLaunch:'变等待启动',slideTouch:'星轨与触摸同窗',
+  tapBasicAlternation:'基础两键交替（保留叠加标记）',
+  tapBasicJack:'基础同键纵连（保留叠加标记）'
 }
 
+// Strict supplemental tap cell: accent-free plain taps, matching the original definition.
 function plain(p) {
   if(p.objects.length>2 || !p.objects.every(o=>o.type==='tap' && !o.break)) return
   const keys=p.objects.map(o=>+o.key).sort((a,b)=>a-b)
+  if(keys.length===1) return keys
   if(keys[0]!==keys[1]) return keys
 }
+
+// Loose basic tap cell: match by head key and rhythm only. Accent taps and
+// star-head modifiers stay on the original object; launch tracks are still
+// analyzed separately by the star rules below. Holds and touches reject here.
+function plainBasic(p) {
+  if(p.objects.length>2 || !p.objects.every(o=>o.type==='tap' || o.type==='star')) return
+  const keys=p.objects.map(o=>+o.key).sort((a,b)=>a-b)
+  if(keys.length===1) return keys
+  if(keys[0]!==keys[1]) return keys
+}
+
+// EX taps are already accepted by the strict pass; this flag only marks cells the
+// strict matcher rejects: accent taps and star heads with their retained branches.
+const carriesModifier=o=>!!o.break || !!o.branches
 
 const step=(n,d)=>(n-1+d+8)%8+1
 function motion(a,b) {
@@ -62,6 +80,40 @@ function tapRuns(points,emit) {
     emit(kind,points.slice(i,j+1),detail[kind]+'。共 '+(j-i+1)+' 个无绝赞时刻，间隔 '+
       (interval*1000).toFixed(1)+' 毫秒。',evidence)
     // Consecutive shapes can share a pivot cell but not a whole transition.
+    i=j-1
+  }
+}
+
+// Second, basic pass for single-key runs whose cells carry accent taps or star
+// heads. The strict pass above already reports plain and EX runs, so this pass
+// only emits a shape when at least one cell keeps its modifier on the original object.
+function basicRuns(points,emit) {
+  const keys=points.map(plainBasic)
+  for(let i=0;i+2<points.length;i++) {
+    const a=keys[i],b=keys[i+1]
+    if(!a || a.length!==b?.length || a.length!==1) continue
+    const interval=points[i+1].sec-points[i].sec
+    if(interval>0.25+EPS || points[i+1].beat-points[i].beat>0.5+EPS) continue
+    const style=a[0]===b[0]?'fixed':'alternate'
+    let j=i+1
+    while(j+1<points.length && keys[j+1]?.length===1) {
+      const p=points[j+1]
+      if(p.beat-points[j].beat>0.5+EPS || !same(p.sec-points[j].sec,interval)) break
+      if(keys[j+1][0]!==keys[j-1][0]) break
+      j++
+    }
+    if(j-i+1<(style==='alternate'?4:3)) continue
+    const run=points.slice(i,j+1)
+    if(!run.some(p=>p.objects.some(carriesModifier))) continue
+    const kind=style==='fixed'?'tapBasicJack':'tapBasicAlternation'
+    const detail={
+      tapBasicJack:'同一键连续出现，保留重音与叠加标记，未推断手别',
+      tapBasicAlternation:'不同两键逐次轮换，保留重音与星头叠加标记，未推断手别'
+    }
+    const evidence={interval,style,keys:keys.slice(i,j+1),
+      cells:run.map(p=>({...cell(p),objects:p.objects}))}
+    emit(kind,run,detail[kind]+'。共 '+run.length+' 个时刻，间隔 '+
+      (interval*1000).toFixed(1)+' 毫秒；原始物件与叠加标记保留，滑轨由星轨规则单独识别。',evidence)
     i=j-1
   }
 }
@@ -153,6 +205,7 @@ export function textures(chart) {
     for(const o of p.objects) if(o.type==='touch' || o.type==='touchHold') touches.push({q:p,o})
   }
   tapRuns(chart.points,emit)
+  basicRuns(chart.points,emit)
   launches(stars,emit)
   contacts(stars,touches,emit)
   return result.sort((a,b)=>a.from-b.from || a.lastGrid-b.lastGrid)
