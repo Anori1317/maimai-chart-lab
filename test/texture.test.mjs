@@ -25,11 +25,11 @@ test('两键交替按秒比较，允许空格、EX 和换分母，证据仍能�
 test('同键纵连与交替可共享一个拐点，拒绝短串、非等间隔及混入其他对象',()=>{
   assert.deepEqual(find('2,2,2,2,1,2,1').map(t=>[t.kind,t.grid,t.lastGrid]),
     [['tapJack',1,4],['tapAlternation',4,7]])
-  // Accent taps are handled by the basic modifier-preserving pass below; the strict
-  // pass still rejects holds, touches, gaps, sparse onsets and non-equal spacing.
+  // The strict pass rejects holds, touches, gaps, sparse onsets and non-equal
+  // spacing. Accent taps and star heads are covered by the basic pass below.
   for(const body of ['1,2,1','1,2h[4:1],1,2','1,2/C,1,2',
     '1,2,,1,2','1,,,2,,,1,,,2','(60){8}1,1,1','(300){4}1,1,1'])
-    assert.deepEqual(kinds(body).filter(k=>!k.startsWith('tapBasic')),[],body)
+    assert.deepEqual(kinds(body),[],body)
 })
 
 test('基础点按交替保留绝赞与星头叠加标记，滑轨仍由星轨规则单独识别',()=>{
@@ -80,6 +80,25 @@ test('基础交替结果给出整段运行内 1-based 的 BREAK 位置',()=>{
   }
 })
 
+test('基础同键纵连保留重音与叠加标记，并记录整段内的 BREAK 位置',()=>{
+  const chart150=body=>parseChart('&inote_4=(150){16}'+body+',\nE',4)
+  const find150=body=>textures(chart150(body))
+  const cases=[
+    ['2,2b,2,2',['2','2b','2','2'],[2]],
+    ['2,2b,2',['2','2b','2'],[2]],
+  ]
+  for(const [body,notes,positions] of cases) {
+    const result=find150(body)
+    const basic=result.filter(t=>t.kind==='tapBasicJack')
+    assert.equal(basic.length,1,body)
+    const t=basic[0]
+    assert.deepEqual([t.grid,t.lastGrid],[1,notes.length],body)
+    assert.deepEqual(t.evidence.cells.map(c=>c.note),notes,body)
+    assert.deepEqual(t.evidence.breakPositions,positions,body)
+    assert.ok(!result.some(x=>x.kind==='tapJack'),body)
+  }
+})
+
 test('双押以无序键对进行环形比较，区分平移、镜像与原位',()=>{
   const [right]=find('3/7,8/4,1/5')
   const [left]=find('5/1,4/8,7/3')
@@ -100,6 +119,7 @@ test('同一格的多头或多分支只生成一条错时记录，相同启动�
   assert.equal(result.length,1)
   const [s]=result
   assert.equal(s.kind,'splitLaunch')
+  assert.deepEqual([s.grid,s.lastGrid],[1,1])
   assert.deepEqual([s.evidence.heads,s.evidence.branches.length,s.evidence.spread,s.to],[2,3,0.5,1.25])
   assert.deepEqual(kinds('1-5[4:1]/2-6[8:1]'),[])
 })

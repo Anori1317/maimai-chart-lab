@@ -89,11 +89,12 @@ function tapRuns(points,emit) {
 // only emits a shape when at least one cell keeps its modifier on the original object.
 function basicRuns(points,emit) {
   const keys=points.map(plainBasic)
-  for(let i=0;i+2<points.length;i++) {
+  let i=0
+  while(i+1<points.length) {
     const a=keys[i],b=keys[i+1]
-    if(!a || a.length!==b?.length || a.length!==1) continue
+    if(!a || a.length!==b?.length || a.length!==1) { i++; continue }
     const interval=points[i+1].sec-points[i].sec
-    if(interval>0.25+EPS || points[i+1].beat-points[i].beat>0.5+EPS) continue
+    if(interval>0.25+EPS || points[i+1].beat-points[i].beat>0.5+EPS) { i++; continue }
     const style=a[0]===b[0]?'fixed':'alternate'
     let j=i+1
     while(j+1<points.length && keys[j+1]?.length===1) {
@@ -102,23 +103,28 @@ function basicRuns(points,emit) {
       if(keys[j+1][0]!==keys[j-1][0]) break
       j++
     }
-    if(j-i+1<(style==='alternate'?4:3)) continue
     const run=points.slice(i,j+1)
-    if(!run.some(p=>p.objects.some(carriesModifier))) continue
-    const kind=style==='fixed'?'tapBasicJack':'tapBasicAlternation'
-    const detail={
-      tapBasicJack:'同一键连续出现，保留重音与叠加标记，未推断手别',
-      tapBasicAlternation:'不同两键逐次轮换，保留重音与星头叠加标记，未推断手别'
+    const hasModifier=run.some(p=>p.objects.some(carriesModifier))
+    if(run.length>=(style==='alternate'?4:3) && hasModifier) {
+      const kind=style==='fixed'?'tapBasicJack':'tapBasicAlternation'
+      const detail={
+        tapBasicJack:'同一键连续出现，保留重音与叠加标记，未推断手别',
+        tapBasicAlternation:'不同两键逐次轮换，保留重音与星头叠加标记，未推断手别'
+      }
+      // Positions are 1-based within the reported run; a chord with several
+      // break objects still contributes one hit position.
+      const breakPositions=run.flatMap((p,index)=>
+        p.objects.some(o=>o.break)?[index+1]:[])
+      const evidence={interval,style,keys:keys.slice(i,j+1),
+        cells:run.map(p=>({...cell(p),objects:p.objects})),breakPositions}
+      emit(kind,run,detail[kind]+'。共 '+run.length+' 个时刻，间隔 '+
+        (interval*1000).toFixed(1)+' 毫秒；原始物件与叠加标记保留，滑轨由星轨规则单独识别。',evidence)
+      i=j>i+1?j-1:i+1
+    } else {
+      // A compatible plain segment has no modifier and is already covered by
+      // the strict pass, so skip it instead of rescanning every suffix.
+      i=j
     }
-    // Positions are 1-based within the reported run; a chord with several
-    // break objects still contributes one hit position.
-    const breakPositions=run.flatMap((p,index)=>
-      p.objects.some(o=>o.break)?[index+1]:[])
-    const evidence={interval,style,keys:keys.slice(i,j+1),
-      cells:run.map(p=>({...cell(p),objects:p.objects})),breakPositions}
-    emit(kind,run,detail[kind]+'。共 '+run.length+' 个时刻，间隔 '+
-      (interval*1000).toFixed(1)+' 毫秒；原始物件与叠加标记保留，滑轨由星轨规则单独识别。',evidence)
-    i=j-1
   }
 }
 
