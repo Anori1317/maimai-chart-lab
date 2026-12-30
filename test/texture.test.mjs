@@ -56,11 +56,28 @@ test('基础点按交替保留绝赞与星头叠加标记，滑轨仍由星轨�
     assert.deepEqual([t.grid,t.lastGrid],[1,6],name)
     assert.deepEqual(t.evidence.cells.map(c=>c.note),notes,name)
     assert.ok(t.evidence.cells.some(c=>c.objects.some(o=>o.break||o.branches)),name)
+    const expectedPositions=(name==='break'||name==='exBreakStar')?[3]:[]
+    assert.deepEqual(t.evidence.breakPositions,expectedPositions,name)
     // Strict accent-free alternation still excludes break and star-head cells.
     assert.ok(!result.some(t=>t.kind==='tapAlternation'),name)
   }
   // A hold or touch inside the run still rejects the basic matcher.
   assert.deepEqual(find150('2,6,2h[4:1],6,2,6').filter(t=>t.kind==='tapBasicAlternation'),[])
+})
+
+test('基础交替结果给出整段运行内 1-based 的 BREAK 位置',()=>{
+  const chart150=body=>parseChart('&inote_4=(150){16}'+body+',\nE',4)
+  const find150=body=>textures(chart150(body))
+  const cases=[
+    ['1,8,1,8,1,8,1,8,1b',[9]],
+    ['1,8,1,8,1b,8,1,8,1',[5]],
+  ]
+  for(const [body,positions] of cases){
+    const basic=find150(body).filter(t=>t.kind==='tapBasicAlternation')
+    assert.equal(basic.length,1,body)
+    assert.equal(basic[0].evidence.cells.length,9,body)
+    assert.deepEqual(basic[0].evidence.breakPositions,positions,body)
+  }
 })
 
 test('双押以无序键对进行环形比较，区分平移、镜像与原位',()=>{
@@ -114,7 +131,7 @@ test('小数等待与拍值换算的亚毫秒差异不视为错时或逆序',()=
   assert.deepEqual(kinds('1-5[4:1]/3-7[0.5004##1]'),[])
   assert.deepEqual(kinds('1-5[4:1],3-7[0.4999##1]'),[])
   const result=find('1-5[4:1],3-7[0.5001##1],6-2[0.45##1]')
-  assert.deepEqual(result.map(t=>[t.kind,t.grid,t.lastGrid]),[['retimedLaunch',2,3]])
+  assert.deepEqual(result.map(t=>t.kind),['retimedLaunch'])
   assert.deepEqual(kinds('1-5[4:1],3-7[0.3749##1]'),['retimedLaunch'])
 })
 

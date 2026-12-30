@@ -110,8 +110,12 @@ function basicRuns(points,emit) {
       tapBasicJack:'同一键连续出现，保留重音与叠加标记，未推断手别',
       tapBasicAlternation:'不同两键逐次轮换，保留重音与星头叠加标记，未推断手别'
     }
+    // Positions are 1-based within the reported run; a chord with several
+    // break objects still contributes one hit position.
+    const breakPositions=run.flatMap((p,index)=>
+      p.objects.some(o=>o.break)?[index+1]:[])
     const evidence={interval,style,keys:keys.slice(i,j+1),
-      cells:run.map(p=>({...cell(p),objects:p.objects}))}
+      cells:run.map(p=>({...cell(p),objects:p.objects})),breakPositions}
     emit(kind,run,detail[kind]+'。共 '+run.length+' 个时刻，间隔 '+
       (interval*1000).toFixed(1)+' 毫秒；原始物件与叠加标记保留，滑轨由星轨规则单独识别。',evidence)
     i=j-1
