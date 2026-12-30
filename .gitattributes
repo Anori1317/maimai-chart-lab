@@ -1,0 +1,6 @@
+# These experiment locks hash the original bytes, including mixed line endings.
+music/D0[4-8].md -text
+music/D1[0-6].md -text
+music/d0[4-9]/** -text
+music/d1[0-6]/** -text
+archive/** -text

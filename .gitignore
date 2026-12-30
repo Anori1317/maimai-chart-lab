@@ -28,6 +28,7 @@ sources.json
 *.zip
 *.csv
 *.jsonl
+*.local.json
 
 # Local settings, dependencies and caches
 .env
