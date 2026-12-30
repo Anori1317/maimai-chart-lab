@@ -151,7 +151,7 @@ test('小数等待与拍值换算的亚毫秒差异不视为错时或逆序',()=
   assert.deepEqual(kinds('1-5[4:1]/3-7[0.5004##1]'),[])
   assert.deepEqual(kinds('1-5[4:1],3-7[0.4999##1]'),[])
   const result=find('1-5[4:1],3-7[0.5001##1],6-2[0.45##1]')
-  assert.deepEqual(result.map(t=>t.kind),['retimedLaunch'])
+  assert.deepEqual(result.map(t=>[t.kind,t.grid,t.lastGrid]),[['retimedLaunch',2,3]])
   assert.deepEqual(kinds('1-5[4:1],3-7[0.3749##1]'),['retimedLaunch'])
 })
 
