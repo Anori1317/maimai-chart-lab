@@ -2,7 +2,7 @@
 
 [四阶段路线图](ROADMAP.md) · [DSH 分工及可直接转交的任务单](protocols/DSH.md) · [现有实验](music/README.md)
 
-本页保留四阶段的原始实验设计，表中成绩和计划对应设计时的版本。已完成的对照见 [A1](music/A1.md)、[A3-1](music/A3-1.md)、[A3-1B](music/A3-1B.md) 和 [T1](music/T1.md)。当前验收结论见 [D03–D16 研究进展](music/STATUS.md)。
+本页保留四阶段的原始实验设计，表中成绩和计划对应设计时的版本。已完成的对照见 [A1](music/A1.md)、[A3-1](music/A3-1.md)、[A3-1B](music/A3-1B.md) 和 [T1](music/T1.md)。当前验收结论见 [D03–D34 研究进展](music/STATUS.md)。
 
 | 阶段 | 实验 | 输入 → 交付 | 何时推进 |
 |---|---|---|---|
